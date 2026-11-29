@@ -33,10 +33,13 @@
             @auth
                 <div class="mt-6 flex flex-wrap gap-3">
                     @if (auth()->id() === $item->user_id && $item->status === 'open')
-                        ... (form Found dan tautan Edit, jangan diubah) ...
-                    @endif
-                     @if (auth()->id() === $item->user_id && $item->status === 'open')
-                        ... (tidak berubah) ...
+                        <form method="POST" action="{{ route('items.found', $item) }}">
+                            @csrf
+                            <button type="submit" class="rounded-lg bg-emerald-600 text-white px-4 py-2 text-sm font-medium">
+                                Tandai Found / Selesai
+                            </button>
+                        </form>
+                        <a href="{{ route('items.edit', $item) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium">Edit</a>
                     @endif
                     @include('partials.claim-action', ['item' => $item])
                 </div>
