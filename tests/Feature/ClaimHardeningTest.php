@@ -65,4 +65,16 @@ class ClaimHardeningTest extends TestCase
         $this->actingAs(User::factory()->create())->get(route('claims.proof', $claim))->assertForbidden();
         $this->actingAs($owner)->get(route('claims.proof', $claim))->assertOk();
     }
+
+    public function test_claim_submission_is_rate_limited(): void
+    {
+        $item = Item::factory()->for(User::factory()->create())->found()->create();
+        $user = User::factory()->create();
+
+        foreach (range(1, 10) as $i) {
+            $this->actingAs($user)->post(route('claims.store', $item), ['answer' => 'tebakan']);
+        }
+
+        $this->actingAs($user)->post(route('claims.store', $item), ['answer' => 'tebakan'])->assertStatus(429);
+    }
 }

@@ -52,7 +52,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 
     Route::get('/items/{item}/claims/create', [ClaimController::class, 'create'])->name('claims.create');
-    Route::post('/items/{item}/claims', [ClaimController::class, 'store'])->name('claims.store');
+    Route::post('/items/{item}/claims', [ClaimController::class, 'store'])
+        ->name('claims.store')
+        ->middleware('throttle:10,1');
     Route::match(['post', 'patch'], '/claims/{claim}/approve', [ClaimController::class, 'approve'])->name('claims.approve');
     Route::match(['post', 'patch'], '/claims/{claim}/reject', [ClaimController::class, 'reject'])->name('claims.reject');
 });
