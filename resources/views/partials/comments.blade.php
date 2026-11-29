@@ -24,8 +24,8 @@
         <form action="" method="POST" class="">
             @csrf
             <div class="comment_field">
-                <label for="comment-body" class="comment-label"> Tulis Komentar
-                </label>
+                <!--<label for="comment-body" class="comment-label"> Tulis Komentar
+                </label>-->
                 <textarea name="comment" id="comment" cols="30" rows="5" class="comment-textarea"
                     placeholder="Tulis komentar Anda di sini..."></textarea>
             </div>
