@@ -144,13 +144,7 @@ class ItemController extends Controller
         return redirect()->route('items.index')
             ->with('status', 'Laporan barang berhasil dihapus.');
     }
-
-    /**
-     * Suggest matching found items for an open lost item using AI with keyword fallback.
-     *
-     * @return Collection<int, array{item: Item, score: int, reason: string}>
-     */
-
+    
     /**
      * Render frontend Blade view when available, otherwise use backend fallback view.
      *
