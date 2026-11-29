@@ -73,4 +73,26 @@ class SmartMatchServiceTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('items.show', $lost))->assertSee('Rekomendasi Barang Cocok');
     }
+    public function test_weak_scores_are_not_shown(): void
+    {
+        [$lost, $similar] = $this->items();
+        $weak = Item::where('title', 'Payung')->firstOrFail();
+
+        $this->app->instance(MatchProvider::class, new class($similar->id, $weak->id) implements MatchProvider {
+            public function __construct(private int $strong, private int $weak) {}
+
+            public function score(ItemSnapshot $lost, Collection $candidates): array
+            {
+                return [
+                    ['id' => $this->strong, 'score' => 90, 'reason' => 'mirip'],
+                    ['id' => $this->weak, 'score' => 10, 'reason' => 'lemah'],
+                ];
+            }
+        });
+
+        $result = $this->app->make(SmartMatchService::class)->matchesFor($lost);
+
+        $this->assertCount(1, $result);
+        $this->assertSame($similar->id, $result->first()['item']->id);
+    }
 }

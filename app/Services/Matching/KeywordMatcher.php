@@ -19,10 +19,15 @@ final class KeywordMatcher
         })->values()->all();
     }
 
+    private const STOPWORDS = [
+        'yang', 'dan', 'dengan', 'ada', 'untuk', 'dari', 'pada', 'itu', 'ini', 'saya', 'kami', 'dia',
+        'ketemu', 'ditemukan', 'hilang', 'kehilangan', 'barang', 'tertinggal', 'milik', 'seperti',
+    ];
+
     private function tokens(string $s): Collection
     {
         return collect(preg_split('/\W+/u', mb_strtolower($s), -1, PREG_SPLIT_NO_EMPTY))
-            ->filter(fn ($w) => mb_strlen($w) > 2)
+            ->filter(fn ($w) => mb_strlen($w) > 2 && ! in_array($w, self::STOPWORDS, true))
             ->unique()
             ->values();
     }

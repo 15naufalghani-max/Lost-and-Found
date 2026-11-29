@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 class SmartMatchService
 {
     private const CACHE_MINUTES = 15;
+    private const MIN_SCORE = 20;
 
     public function __construct(
         private readonly MatchProvider $ai,
@@ -35,7 +36,7 @@ class SmartMatchService
         $byId = $candidates->keyBy('id');
 
         return collect($result['scores'])
-            ->filter(fn (array $r) => ($r['score'] ?? 0) > 0 && $byId->has($r['id']))
+            ->filter(fn (array $r) => ($r['score'] ?? 0) >= self::MIN_SCORE && $byId->has($r['id']))
             ->sortByDesc('score')
             ->take(3)
             ->map(fn (array $r) => [
@@ -74,8 +75,9 @@ class SmartMatchService
 
             return $result;
         } catch (\Throwable $e) {
-            Log::warning('Smart Matching memakai fallback kata kunci: '.$e->getMessage());
-
+            if (Cache::add('smartmatch:fallback-warned', true, now()->addMinutes(10))) {
+                Log::warning('Smart Matching memakai fallback kata kunci: '.$e->getMessage());
+            }
             return ['source' => 'keyword', 'scores' => $this->fallback->score($lostSnap, $snaps)];
         }
     }
