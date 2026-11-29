@@ -16,6 +16,15 @@ An application for tracking students lost item and gave back their lost item.
 8. `php artisan migrate:fresh --seed`
 9. `php artisan storage:link`
 10. `php artisan serve`, lalu buka http://127.0.0.1:8000
+## Konfigurasi AI (opsional)
+Fitur Smart Matching berjalan tanpa API key (memakai pencocokan kata kunci lokal). Untuk mengaktifkan AI:
+1. Buat API key di Google AI Studio.
+2. Isi `GEMINI_API_KEY` di file `.env` (jangan pernah di-commit).
+3. Jalankan `php artisan config:clear`, lalu `php artisan ai:ping`. Hasil `OK: [...]` berarti AI aktif.
+## Privasi dan Data
+- NIM dan nama pengklaim hanya terlihat oleh pemilik barang yang diklaim.
+- Foto bukti klaim disimpan privat (tidak dapat dibuka lewat URL publik) dan hanya dapat diunduh oleh pengklaim dan pemilik barang.
+- Fitur Smart Matching mengirim judul, deskripsi, dan lokasi barang (email dan nomor telepon disamarkan terlebih dahulu) ke layanan AI Google Gemini. Pada free tier, Google dapat memakai data tersebut untuk meningkatkan produknya. Tanpa `GEMINI_API_KEY`, sistem memakai pencocokan kata kunci lokal dan tidak mengirim data ke luar.
 ## Division of work
 | Name 				            | Student no. | Part built 				                     |
 |-------------------------------|-------------|----------------------------------------------|
