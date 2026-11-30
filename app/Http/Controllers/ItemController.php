@@ -5,12 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
 use App\Models\Item;
-use App\Services\Matching\ItemSnapshot;
-use App\Services\Matching\KeywordMatcher;
-use App\Services\Matching\MatchProvider;
+use App\Services\SmartMatchService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -76,7 +73,7 @@ class ItemController extends Controller
     /**
      * Display the specified item along with comments, claims, and smart matches.
      */
-    public function show(Item $item, MatchProvider $matcher, KeywordMatcher $fallback): View
+    public function show(Item $item, SmartMatchService $smartMatch): View
     {
         if ($item->status === Item::STATUS_OPEN && $item->isExpired()) {
             $item->update(['status' => Item::STATUS_EXPIRED]);
@@ -88,7 +85,7 @@ class ItemController extends Controller
             'claims' => fn ($q) => $q->with('user')->latest(),
         ]);
 
-        $matches = $this->findSmartMatches($item, $matcher, $fallback);
+        $matches = auth()->check() ? $smartMatch->matchesFor($item) : collect();
 
         return $this->renderView('items.show', 'backend.items.show', [
             'item' => $item,
@@ -147,53 +144,7 @@ class ItemController extends Controller
         return redirect()->route('items.index')
             ->with('status', 'Laporan barang berhasil dihapus.');
     }
-
-    /**
-     * Suggest matching found items for an open lost item using AI with keyword fallback.
-     *
-     * @return Collection<int, array{item: Item, score: int, reason: string}>
-     */
-    private function findSmartMatches(Item $item, MatchProvider $matcher, KeywordMatcher $fallback): Collection
-    {
-        if ($item->type !== Item::TYPE_LOST || $item->status !== Item::STATUS_OPEN) {
-            return collect();
-        }
-
-        $candidates = Item::query()
-            ->found()
-            ->open()
-            ->where('id', '!=', $item->id)
-            ->latest()
-            ->limit(10)
-            ->get();
-
-        if ($candidates->isEmpty()) {
-            return collect();
-        }
-
-        $lostSnapshot = ItemSnapshot::from($item);
-        $candSnapshots = $candidates->map(fn (Item $c) => ItemSnapshot::from($c));
-
-        try {
-            $scores = $matcher->score($lostSnapshot, $candSnapshots);
-        } catch (\Throwable) {
-            $scores = $fallback->score($lostSnapshot, $candSnapshots);
-        }
-
-        $byId = $candidates->keyBy('id');
-
-        return collect($scores)
-            ->filter(fn (array $row) => ($row['score'] ?? 0) > 0 && $byId->has($row['id']))
-            ->sortByDesc('score')
-            ->take(3)
-            ->map(fn (array $row) => [
-                'item' => $byId->get($row['id']),
-                'score' => (int) $row['score'],
-                'reason' => (string) ($row['reason'] ?? ''),
-            ])
-            ->values();
-    }
-
+    
     /**
      * Render frontend Blade view when available, otherwise use backend fallback view.
      *
