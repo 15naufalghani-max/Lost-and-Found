@@ -1,3 +1,7 @@
+@php
+    $categories = $categories ?? ['Semua', 'Elektronik', 'Dokumen & KTM', 'Dompet & Kunci', 'Aksesoris', 'Lainnya'];
+@endphp
+
 
 <section class="search-wrapper">
     <form action="{{ route('items.index') }}" method="GET" class="search-card">
