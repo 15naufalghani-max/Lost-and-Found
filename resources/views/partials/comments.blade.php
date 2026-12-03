@@ -1,4 +1,5 @@
-<!--Komentar-->
+<!--Komentar: ditaruh di bawah card barang yang hilang/ditampilkan-->
+{{-- Data dummy --}}
 @php
     $comments = $comments ?? [
         (object) [
@@ -21,8 +22,25 @@
 
 <<section class="comment-wrapper">
     <div class="comment-card">
-        {{-- Judul --}}
+        {{-- Coounter jumlah komentar --}}
         <h3 class="comment-heading">Komentar ({{ count($comments) }})</h3>
+
+         {{-- Form Input Komentar --}}
+        <form action="#" method="POST" class="comment-form">   {{-- BELUM ADA ACTIONNYA DISINI --}}
+            @csrf
+            <div class="comment-field">
+                <label for="comment_body" class="comment-label">Tulis Komentar</label>
+                <textarea id="comment_body" name="body" rows="4" class="comment-textarea"
+                    placeholder="Tulis informasi tambahan yang kamu tahu..." required></textarea>
+            </div>
+
+            <div class="comment-actions">
+                <button type="submit" class="comment-btn">Kirim Komentar</button>
+            </div>
+        </form>
+
+
+        <hr class="comment-divider">
 
         {{-- Daftar Komentar --}}
         <div class="comment-list">
@@ -38,21 +56,5 @@
                 <p class="comment-empty">Belum ada komentar. Jadilah yang pertama berkomentar!</p>
             @endforelse
         </div>
-
-        <hr class="comment-divider">
-
-        {{-- Form Input Komentar --}}
-        <form action="#" method="POST" class="comment-form">   {{-- BELUM ADA ACTIONNYA DISINI --}}
-            @csrf
-            <div class="comment-field">
-                <label for="comment_body" class="comment-label">Tulis Komentar</label>
-                <textarea id="comment_body" name="body" rows="4" class="comment-textarea"
-                    placeholder="Tulis informasi tambahan yang kamu tahu..." required></textarea>
-            </div>
-
-            <div class="comment-actions">
-                <button type="submit" class="comment-btn">Kirim Komentar</button>
-            </div>
-        </form>
     </div>
     </section>
