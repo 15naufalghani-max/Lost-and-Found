@@ -10,7 +10,7 @@
             @csrf
             @method('PATCH')
             <button type="submit" class="found-btn">
-                Sudah ditemukan
+                Telah kembali ke pemilik
             </button>
         </form>
     @else
