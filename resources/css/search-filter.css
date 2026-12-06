@@ -100,76 +100,226 @@
     }
 }
 
-
-/*UNTUK YANG SEEKER START FROM HERE*/
-/* =====================================================================
-   SEARCH SEEKER (POP-UP MODAL UNTUK KATALOG USER - DESKTOP)
-   ===================================================================== */
+/*UNTUK YANG SEEKER = Pencari/Penemu START FROM HERE*/
 
 .sf-icon {
     width: 16px;
     height: 16px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2.4;
+    stroke-width: 2.2;
     stroke-linecap: round;
     stroke-linejoin: round;
     flex-shrink: 0;
 }
 
-/* Tombol Pemicu & Shortcut */
-.sf-trigger-group {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-3);
-    font-family: var(--font-ui);
+.sf-search-icon .sf-icon {
+    width: 18px;
+    height: 18px;
 }
 
-.sf-trigger-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 10px var(--space-5);
-    background-color: var(--white);
+.sf-wrapper {
+    width: 100%;
+    font-family: var(--font-ui, 'Poppins', sans-serif);
     color: var(--ink);
-    border: var(--border-default);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--shadow-subtle);
-    font-family: inherit;
-    font-size: var(--text-small);
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-.sf-trigger-btn:hover {
-    background-color: var(--amber-100);
-    transform: translateY(-2px);
+/* Bar Pencarian Utama */
+.sf-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3, 12px);
+    width: 100%;
+    flex-wrap: wrap;
+}
+
+.sf-search-box {
+    flex: 1;
+    min-width: 260px;
+    display: flex;
+    align-items: center;
+    background-color: var(--white, #ffffff);
+    border: var(--border-default);
+    border-radius: var(--radius-pill, 999px);
+    padding: 4px 4px 4px 16px;
+    box-shadow: var(--shadow-subtle);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sf-search-box:focus-within {
+    border-color: var(--ink);
     box-shadow: var(--shadow-card);
 }
 
-.sf-shortcut-hint {
+.sf-search-icon {
+    color: var(--text-muted, #6b7280);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    color: var(--text-soft);
-    font-size: var(--text-caption);
-    font-weight: 500;
+    margin-right: 10px;
+    flex-shrink: 0;
 }
 
-.sf-kbd {
-    display: inline-grid;
-    place-items: center;
-    min-width: 24px;
-    height: 24px;
-    padding-inline: 6px;
-    background-color: var(--white);
-    border: 1.5px solid var(--ink);
-    border-radius: 6px;
+.sf-search-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
     font-family: inherit;
-    font-size: var(--text-caption);
-    font-weight: 700;
+    font-size: var(--text-small, 0.9rem);
     color: var(--ink);
+}
+
+.sf-search-btn {
+    background-color: var(--chocolate-500);
+    color: var(--ink-strong, var(--ink));
+    border: var(--border-default);
+    border-radius: var(--radius-pill, 999px);
+    padding: 8px 20px;
+    font-family: inherit;
+    font-size: var(--text-small, 0.9rem);
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.sf-search-btn:hover {
+    background-color: var(--chocolate-400);
+    transform: translateY(-1px);
+}
+
+.sf-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 10px);
+}
+
+/* Tombol Filter + Badge Notifikasi */
+.sf-filter-trigger {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 16px;
+    background-color: var(--white, #ffffff);
+    color: var(--ink);
+    border: var(--border-default);
+    border-radius: var(--radius-pill, 999px);
+    box-shadow: var(--shadow-subtle);
+    font-family: inherit;
+    font-size: var(--text-small, 0.9rem);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.sf-filter-trigger:hover {
+    background-color: var(--amber-100);
+    transform: translateY(-1px);
+}
+
+.sf-filter-trigger.has-active {
+    background-color: var(--peach-50, #fff7ed);
+    border-color: var(--ink);
+}
+
+.sf-filter-badge {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: var(--ink);
+    color: var(--white, #ffffff);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.sf-filter-badge.is-visible {
+    display: inline-flex;
+}
+
+/* Dropdown Urutkan */
+.sf-sort-select {
+    height: 44px;
+    padding: 0 16px;
+    background-color: var(--white, #ffffff);
+    color: var(--ink);
+    border: var(--border-default);
+    border-radius: var(--radius-pill, 999px);
+    box-shadow: var(--shadow-subtle);
+    font-family: inherit;
+    font-size: var(--text-small, 0.9rem);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Bar Filter Aktif */
+.sf-active-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: 10px;
+    padding-inline: 14px 6px;
+    font-size: 0.8rem;
+}
+
+.sf-active-label {
+    color: var(--text-muted, #6b7280);
+    font-weight: 600;
+}
+
+.sf-active-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sf-active-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border-radius: var(--radius-pill, 999px);
+    background-color: var(--peach-50, #fff7ed);
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.sf-active-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.9rem;
+    line-height: 1;
+    transition: background-color 0.15s ease;
+}
+
+.sf-active-remove:hover {
+    background-color: var(--peach-100);
+}
+
+.sf-clear-all {
+    margin-left: auto;
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: underline;
 }
 
 /* Backdrop Gelap di Belakang Modal */
@@ -180,7 +330,7 @@
     display: none;
     align-items: center;
     justify-content: center;
-    padding: var(--space-6);
+    padding: var(--space-6, 24px);
     background-color: rgba(15, 23, 42, 0.45);
     backdrop-filter: blur(2px);
 }
@@ -195,35 +345,42 @@
     max-width: 540px;
     max-height: 90vh;
     overflow-y: auto;
-    padding: var(--space-6);
-    background-color: var(--white);
+    padding: var(--space-6, 24px);
+    background-color: var(--white, #ffffff);
     border: var(--border-default);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-xl, 20px);
     box-shadow: var(--shadow-elevated);
-    font-family: var(--font-ui);
+    font-family: var(--font-ui, 'Poppins', sans-serif);
     color: var(--ink);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
-.sf-modal-header {
+.sf-modal::-webkit-scrollbar {
+    display: none;
+}
+
+.sf-header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-4);
-    margin-bottom: var(--space-5);
+    gap: var(--space-4, 16px);
+    margin-bottom: var(--space-5, 20px);
 }
 
-.sf-modal-title {
-    font-family: var(--font-display);
+.sf-title {
+    margin: 0;
+    font-family: var(--font-display, inherit);
     font-size: 28px;
     font-weight: 700;
     line-height: 1.1;
     color: var(--ink);
 }
 
-.sf-modal-subtitle {
-    margin-top: 2px;
-    font-size: var(--text-caption);
-    color: var(--text-muted);
+.sf-subtitle {
+    margin: 4px 0 0;
+    font-size: var(--text-caption, 0.82rem);
+    color: var(--text-muted, #6b7280);
 }
 
 .sf-close-btn {
@@ -231,9 +388,9 @@
     place-items: center;
     width: 36px;
     height: 36px;
-    background-color: var(--white);
+    background-color: var(--white, #ffffff);
     border: var(--border-default);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-md, 10px);
     font-size: 20px;
     font-weight: 700;
     line-height: 1;
@@ -245,11 +402,11 @@
     background-color: var(--peach-100);
 }
 
-/* Struktur Form di Dalam Modal */
-.sf-form {
+/* Isi Form di Dalam Modal */
+.sf-body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-5, 20px);
 }
 
 .sf-field {
@@ -261,104 +418,53 @@
 .sf-label-row {
     display: flex;
     align-items: baseline;
-    gap: var(--space-2);
-    margin-bottom: 6px;
+    gap: var(--space-2, 8px);
 }
 
 .sf-label {
-    font-size: var(--text-small);
+    font-size: var(--text-small, 0.9rem);
     font-weight: 600;
     color: var(--ink);
 }
 
 .sf-label-note,
 .sf-helper {
-    font-size: var(--text-caption);
-    color: var(--text-muted);
+    margin: 0;
+    font-size: var(--text-caption, 0.8rem);
+    color: var(--text-muted, #6b7280);
     line-height: 1.4;
 }
 
-/* Input Kata Kunci */
-.sf-input-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.sf-input-icon {
-    position: absolute;
-    left: 14px;
-    color: var(--ink);
-    pointer-events: none;
-}
-
 .sf-input,
-.sf-select,
-.sf-date-input {
+.sf-select {
     width: 100%;
     height: 44px;
     padding: 0 14px;
-    background-color: var(--white);
-    border: 1.5px solid var(--border);
-    border-radius: var(--radius-md);
+    background-color: var(--white, #ffffff);
+    border: 1.5px solid var(--border, #d1d5db);
+    border-radius: var(--radius-md, 10px);
     font-family: inherit;
-    font-size: var(--text-small);
+    font-size: var(--text-small, 0.9rem);
     color: var(--ink);
     transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.sf-input {
-    padding-left: 40px;
-}
-
 .sf-input:focus,
-.sf-select:focus,
-.sf-date-input:focus {
+.sf-select:focus {
     outline: none;
-    border: var(--border-emphasis);
-    background-color: var(--peach-50);
-}
-
-/* Segmented Control (Jenis Laporan) */
-.sf-segmented {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 4px;
-    background-color: var(--white);
-    border: var(--border-default);
-    border-radius: var(--radius-pill);
-}
-
-.sf-segmented-option input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.sf-segmented-option span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 36px;
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-pill);
-    font-size: var(--text-small);
-    font-weight: 600;
-    color: var(--ink);
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.sf-segmented-option input:checked + span {
-    background-color: var(--ink);
-    color: var(--white);
+    border: var(--border-emphasis, 2px solid var(--ink));
+    background-color: var(--peach-50, #fff7ed);
 }
 
 /* Filter Chips (Kategori Multi-Select) */
 .sf-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
+    gap: 8px;
+}
+
+.sf-chip-label {
+    position: relative;
 }
 
 .sf-chip-label input {
@@ -372,9 +478,9 @@
     align-items: center;
     gap: 6px;
     padding: 6px 14px;
-    background-color: var(--white);
+    background-color: var(--white, #ffffff);
     border: 1.5px solid var(--ink);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-pill, 999px);
     font-size: 0.84rem;
     font-weight: 600;
     color: var(--ink);
@@ -394,7 +500,7 @@
 
 .sf-chip-label input:checked + .sf-chip {
     background-color: var(--ink);
-    color: var(--white);
+    color: var(--white, #ffffff);
 }
 
 .sf-chip-label input:checked + .sf-chip .sf-chip-check {
@@ -405,84 +511,157 @@
 .sf-date-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: var(--space-3);
+    gap: var(--space-3, 12px);
 }
 
-.sf-sublabel {
+.sf-sub-label {
     display: block;
     margin-bottom: 4px;
-    font-size: var(--text-caption);
+    font-size: var(--text-caption, 0.8rem);
     font-weight: 600;
-    color: var(--text-soft);
+    color: var(--text-soft, #4b5563);
 }
 
-/* Footer Tombol Aksi */
-.sf-modal-footer {
+/* Footer Tombol Aksi Modal */
+.sf-footer {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--space-3);
-    margin-top: var(--space-2);
-    padding-top: var(--space-4);
-    border-top: 1.5px solid var(--muted-bg);
+    gap: var(--space-3, 12px);
+    margin-top: var(--space-5, 20px);
+    padding-top: var(--space-4, 16px);
+    border-top: 1.5px solid var(--muted-bg, #f3f4f6);
 }
 
-.sf-reset-btn,
-.sf-submit-btn {
+.sf-btn-reset,
+.sf-btn-apply {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
     height: 44px;
-    padding-inline: var(--space-5);
+    padding: 0 var(--space-5, 20px);
     border: var(--border-default);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-pill, 999px);
     box-shadow: var(--shadow-subtle);
     font-family: inherit;
-    font-size: var(--text-small);
+    font-size: var(--text-small, 0.9rem);
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
-.sf-reset-btn {
-    background-color: var(--white);
+.sf-btn-reset {
+    background-color: var(--white, #ffffff);
     color: var(--ink);
 }
 
-.sf-reset-btn:hover {
-    background-color: var(--muted-bg);
+.sf-btn-reset:hover {
+    background-color: var(--muted-bg, #f3f4f6);
 }
 
-.sf-submit-btn {
+.sf-btn-apply {
     background-color: var(--chocolate-500);
-    color: var(--ink-strong);
+    color: var(--ink-strong, var(--ink));
 }
 
-.sf-submit-btn:hover {
+.sf-btn-apply:hover {
     background-color: var(--chocolate-400);
-    transform: translateY(-2px);
+    transform: translateY(-1px);
 }
 
-.sf-footer {
-    padding: 12px 22px 16px;
+/* Responsif HP */
+@media (max-width: 640px) {
+    .sf-bar-actions {
+        width: 100%;
+    }
+
+    .sf-filter-trigger,
+    .sf-sort-wrap,
+    .sf-sort-select {
+        flex: 1;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .sf-date-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
-/* Scrollbar di dalam Modal*/
-.sf-modal::-webkit-scrollbar{
-    width: 16px;
+/* Toolbar: Tab di Kiri, Filter & Sort di Kanan */
+.sf-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3, 12px);
+    flex-wrap: wrap;
 }
 
-.sf-modal::-webkit-scrollbar-track{
-    border-radius: 8px;
-    margin-block: 16px;
+.sf-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background-color: var(--white, #ffffff);
+    border: var(--border-default);
+    border-radius: var(--radius-pill, 999px);
+    box-shadow: var(--shadow-subtle);
 }
 
-.sf-modal::-webkit-scrollbar-thumb{
-    background-color: var(--chocolate-100);
-    border-radius: 8px;
+.sf-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    gap: 6px;
+    padding: 0 16px;
+    border-radius: var(--radius-pill, 999px);
+    font-size: var(--text-small, 0.9rem);
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.sf-modal::-webkit-scrollbar-thumb-hover{
-    background-color: var(--chocolate-400);
+.sf-tab:hover {
+    background-color: var(--amber-100);
+}
+
+.sf-tab.is-active {
+    background-color: var(--ink);
+    color: var(--white, #ffffff);
+}
+
+.sf-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: var(--peach-100, #ffedd5);
+    color: var(--ink);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.sf-tab.is-active .sf-tab-count {
+    background-color: var(--amber-100, #fef3c7);
+    color: var(--ink);
+}
+
+.sf-sort-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    padding-left: 18px;
+    padding-right: 38px;
+    background-color: var(--white, #ffffff);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23161e2e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 15px 15px;
+    cursor: pointer;
 }
