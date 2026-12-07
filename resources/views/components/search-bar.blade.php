@@ -1,10 +1,10 @@
 @props([
-    'action' => url()->current(),
-    'placeholder' => 'Cari nama barang...',
+    'action' => \Illuminate\Support\Facades\Route::has('items.index') ? route('items.index') : url()->current(),
+    'placeholder' => 'Cari barangmu...',
 ])
 
 <form action="{{ $action }}" method="GET" class="sf-search-form">
-    {{-- tetap bawa parameter filter agar tidak hilang saat search --}}
+    {{-- Pertahankan dan tampilkan parameter filter agar tidak hilang saat search --}}
     @foreach (['type', 'category', 'location', 'date_from', 'date_to', 'sort'] as $param)
         @if (request()->filled($param))
             <input type="hidden" name="{{ $param }}" value="{{ request($param) }}">
@@ -20,8 +20,8 @@
         </span>
         <input
             type="text"
-            name="q"
-            value="{{ request('q') }}"
+            name="search"
+            value="{{ request('search') }}"
             placeholder="{{ $placeholder }}"
             class="sf-search-input"
             autocomplete="off"

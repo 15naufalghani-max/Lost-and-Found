@@ -1,33 +1,69 @@
 @props([
-    'action' => url()->current(),
-    'counts' => [], // Contoh: ['' => 27, 'lost' => 9, 'found' => 18]
-    'categories' => [
-        'Elektronik',
-        'Earphone & aksesori',
-        'Dompet & kartu',
-        'Kunci',
-        'Botol & tumbler',
-        'Tas',
-        'Buku & alat tulis',
-        'Payung',
-        'Lainnya',
-    ],
-    'locations' => [
-        'Parkiran (semua area)',
-        'Gedung FIK',
-        'Lab Komputer, Gedung FIK',
-        'Masjid kampus',
-        'Perpustakaan',
-        'Kantin',
-        'Gedung Ki Hadjar',
-        'Lainnya',
-    ],
+    'action' => \Illuminate\Support\Facades\Route::has('items.index') ? route('items.index') : url()->current(),
+    'counts' => [], //untuk menampilkan jumlah item di tab (Semua, Hilang, Ditemukan)
+    'categories' => null,
+    'locations' => null,
+    'statuses' => null,
 ])
 
 @php
+    $rawCategories = $categories
+        ?? (defined('\App\Models\Item::CATEGORIES') ? \App\Models\Item::CATEGORIES : [
+            'Elektronik',
+            'Earphone & aksesori',
+            'Dompet & kartu',
+            'Kunci',
+            'Botol & tumbler',
+            'Tas',
+            'Buku & alat tulis',
+            'Payung',
+            'Lainnya',
+        ]);
+
+    $rawLocations = $locations
+        ?? (defined('\App\Models\Item::LOCATIONS') ? \App\Models\Item::LOCATIONS : [
+            'Parkiran (semua area)',
+            'Gedung FIK',
+            'Lab Komputer, Gedung FIK',
+            'Masjid kampus',
+            'Perpustakaan',
+            'Kantin',
+            'Gedung Ki Hadjar',
+            'Lainnya',
+        ]);
+
+    $rawStatuses = $statuses
+        ?? (defined('\App\Models\Item::STATUSES') ? \App\Models\Item::STATUSES : [
+            'open' => 'Masih Aktif',
+            'resolved' => 'Selesai / Diklaim',
+            'expired' => 'Kedaluwarsa',
+        ]);
+
+    // Normalisasi array (mendukung format indexed maupun associative dari Backend)
+    $normalizeOptions = function (array $items, array $labelMap = []) {
+        $result = [];
+        foreach ($items as $key => $val) {
+            $optValue = is_int($key) ? (string) $val : (string) $key;
+            $optLabel = is_int($key)
+                ? ($labelMap[$optValue] ?? ucfirst((string) $val))
+                : (string) $val;
+            $result[$optValue] = $optLabel;
+        }
+        return $result;
+    };
+
+    $categoryOptions = $normalizeOptions($rawCategories);
+    $locationOptions = $normalizeOptions($rawLocations);
+    $statusOptions   = $normalizeOptions($rawStatuses, [
+        'open'     => 'Masih Aktif',
+        'resolved' => 'Selesai / Diklaim',
+        'expired'  => 'Kedaluwarsa',
+    ]);
+
     $currentType     = (string) request('type', '');
     $currentCategory = (string) request('category', '');
     $currentLocation = (string) request('location', '');
+    $currentStatus   = (string) request('status', '');
     $currentDateFrom = (string) request('date_from', '');
     $currentDateTo   = (string) request('date_to', '');
     $currentSort     = (string) request('sort', 'latest');
@@ -91,8 +127,9 @@
                 </span>
             </button>
 
-            <form action="{{ $action }}" method="GET" class="sf-sort-wrap">
-                @foreach (['q', 'type', 'category', 'location', 'date_from', 'date_to'] as $param)
+            {{-- Form Sort Dropdown (Terbaru / Terlama): OPSIONAL --}}
+            <!-- <form action="{{ $action }}" method="GET" class="sf-sort-wrap">
+                @foreach (['search', 'type', 'category', 'location', 'status', 'date_from', 'date_to'] as $param)
                     @if (request()->filled($param))
                         <input type="hidden" name="{{ $param }}" value="{{ request($param) }}">
                     @endif
@@ -102,7 +139,7 @@
                     <option value="latest" @selected($currentSort === 'latest')>Terbaru</option>
                     <option value="oldest" @selected($currentSort === 'oldest')>Terlama</option>
                 </select>
-            </form>
+            </form> -->
         </div>
     </div>
 
@@ -149,27 +186,27 @@
             </div>
 
             <form action="{{ $action }}" method="GET" id="sfModalForm">
-                {{-- Pertahankan q, type, dan sort --}}
-                @foreach (['q', 'type', 'sort'] as $param)
+                {{-- Pertahankan search, type, dan sort --}}
+                @foreach (['search', 'type', 'sort'] as $param)
                     @if (request()->filled($param))
                         <input type="hidden" name="{{ $param }}" value="{{ request($param) }}">
                     @endif
                 @endforeach
 
                 <div class="sf-body">
-                    {{-- Kategori (Single-Select / String) --}}
+                    {{-- Kategori (Single-Select only/ String) --}}
                     <div class="sf-field">
                         <div class="sf-label-row">
                             <span class="sf-label">Kategori</span>
                             <span class="sf-label-note">Opsional</span>
                         </div>
                         <div class="sf-chips">
-                            @foreach ($categories as $cat)
+                            @foreach ($categoryOptions as $catVal => $catLabel)
                                 <label class="sf-chip-label">
-                                    <input type="radio" name="category" value="{{ $cat }}" @checked($currentCategory === $cat)>
+                                    <input type="radio" name="category" value="{{ $catVal }}" @checked($currentCategory === $catVal)>
                                     <span class="sf-chip">
                                         <span class="sf-chip-check" aria-hidden="true">&#10003;</span>
-                                        {{ $cat }}
+                                        {{ $catLabel }}
                                     </span>
                                 </label>
                             @endforeach
@@ -181,11 +218,30 @@
                         <label for="sfLocation" class="sf-label">Lokasi</label>
                         <select name="location" id="sfLocation" class="sf-select">
                             <option value="">Semua lokasi</option>
-                            @foreach ($locations as $loc)
-                                <option value="{{ $loc }}" @selected($currentLocation === $loc)>{{ $loc }}</option>
+                            @foreach ($locationOptions as $locVal => $locLabel)
+                                <option value="{{ $locVal }}" @selected($currentLocation === (string) $locVal)>{{ $locLabel }}</option>
                             @endforeach
                         </select>
                         <p class="sf-helper">Memilih gedung atau area juga mencakup ruang di dalamnya.</p>
+                    </div>
+
+                    {{-- Status Laporan --}}
+                    <div class="sf-field">
+                        <div class="sf-label-row">
+                            <span class="sf-label">Status laporan</span>
+                            <span class="sf-label-note">Opsional</span>
+                        </div>
+                        <div class="sf-chips">
+                            @foreach ($statusOptions as $stVal => $stLabel)
+                                <label class="sf-chip-label">
+                                    <input type="radio" name="status" value="{{ $stVal }}" @checked($currentStatus === (string) $stVal)>
+                                    <span class="sf-chip">
+                                        <span class="sf-chip-check" aria-hidden="true">&#10003;</span>
+                                        {{ $stLabel }}
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
                     </div>
 
                     {{-- Tanggal Kejadian --}}
@@ -259,9 +315,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Tombol Reset mengosongkan kategori, lokasi, dan tanggal
+    // Tombol Reset mengosongkan kategori, statuslokasi, dan tanggal
     resetBtn?.addEventListener('click', () => {
-        form.querySelectorAll('input[name="category"]').forEach(rb => rb.checked = false);
+        form.querySelectorAll('input[type="radio"]').forEach(rb => rb.checked = false);
         form.querySelectorAll('select, input[type="date"]').forEach(el => {
             el.value = '';
         });
