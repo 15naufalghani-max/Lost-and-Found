@@ -11,6 +11,7 @@ class Claim extends Model
 {
     /** @use HasFactory<ClaimFactory> */
     use HasFactory;
+
     public const MAX_ATTEMPTS = 3;
 
     public const STATUS_PENDING = 'pending';
@@ -25,19 +26,26 @@ class Claim extends Model
         self::STATUS_REJECTED,
     ];
 
+    protected $table = 'claims';
+
+    protected $primaryKey = 'id';
+
+    public $timestamps = true;
+
     /**
      * @var list<string>
      */
-    protected $table = 'claims';
-    protected $primaryKey = 'id';
-    public $timestamps = true;
     protected $fillable = [
         'item_id',
         'user_id',
+        'claim_code',
         'answer',
+        'notes',
         'proof_image',
         'status',
+        'rejection_reason',
         'reviewed_at',
+        'picked_up_at',
     ];
 
     /**
@@ -47,6 +55,7 @@ class Claim extends Model
     {
         return [
             'reviewed_at' => 'datetime',
+            'picked_up_at' => 'datetime',
         ];
     }
 
@@ -58,6 +67,11 @@ class Claim extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function isPickedUp(): bool
+    {
+        return $this->status === self::STATUS_APPROVED && $this->picked_up_at !== null;
     }
 
     /**

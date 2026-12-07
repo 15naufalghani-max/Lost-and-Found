@@ -8,15 +8,13 @@ use App\Models\Item;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ClaimController extends Controller
 {
-    /**
-     * Show the form to submit a claim for an open item.
-     */
     public function create(Request $request, Item $item): RedirectResponse|View
     {
         if ($item->user_id === $request->user()->id) {
@@ -41,9 +39,6 @@ class ClaimController extends Controller
         ]);
     }
 
-    /**
-     * Store a claim and verify against the secret answer when configured.
-     */
     public function store(StoreClaimRequest $request, Item $item): RedirectResponse
     {
         $user = $request->user();
@@ -75,70 +70,141 @@ class ClaimController extends Controller
         }
 
         $validated = $request->validated();
-        $proofPath = $request->hasFile('proof_image')
-            ? $request->file('proof_image')->store('claims', 'local')
-            : null;
+        $uploadedProof = $request->file('proof_image') ?? $request->file('proof_photo');
+        $proofPath = $uploadedProof ? $uploadedProof->store('claims', 'local') : null;
 
-        // Klaim selalu menunggu keputusan pemilik. Kecocokan jawaban hanya petunjuk untuk pemilik.
+        // Many-to-Many attach; status selalu pending (kecocokan jawaban hanya petunjuk bagi verifikator)
         $user->claimedItems()->attach($item->id, [
-            'answer'      => $validated['answer'],
+            'answer' => $validated['answer'],
+            'notes' => $validated['notes'] ?? null,
             'proof_image' => $proofPath,
-            'status'      => Claim::STATUS_PENDING,
+            'status' => Claim::STATUS_PENDING,
         ]);
 
         return redirect()->route('items.show', $item)
-            ->with('status', 'Klaim berhasil diajukan dan menunggu verifikasi pemilik postingan.');
+            ->with('status', 'Klaim berhasil diajukan dan sedang menunggu verifikasi.');
     }
 
-    /**
-     * Approve a pending claim and resolve the item (owner only).
-     */
-    public function approve(Request $request, Claim $claim): RedirectResponse
+    public function show(Claim $claim): View
     {
-        abort_if($claim->item->user_id !== $request->user()->id, 403);
+        $claim->load(['item.user', 'user']);
+        Gate::authorize('view', $claim);
+
+        $view = view()->exists('claims.show') ? 'claims.show' : 'backend.claims.show';
+
+        return view($view, [
+            'claim' => $claim,
+            'isSecretMatch' => Claim::matchesSecretAnswer($claim->answer, $claim->item->verification_answer),
+        ]);
+    }
+
+    public function adminIndex(Request $request): View
+    {
+        Gate::authorize('viewAnyAdmin', Claim::class);
+
+        $statusFilter = $request->query('status', Claim::STATUS_PENDING);
+
+        $claims = Claim::with(['item.user', 'user'])
+            ->when(in_array($statusFilter, Claim::STATUSES, true), fn ($q) => $q->where('status', $statusFilter))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        $claims->getCollection()->transform(function (Claim $claim) {
+            $claim->is_secret_match = Claim::matchesSecretAnswer(
+                $claim->answer,
+                $claim->item->verification_answer
+            );
+
+            return $claim;
+        });
+
+        $view = view()->exists('admin.claims.index') ? 'admin.claims.index' : 'backend.claims.index';
+
+        return view($view, [
+            'claims' => $claims,
+            'statusFilter' => $statusFilter,
+        ]);
+    }
+
+    public function approve(Claim $claim): RedirectResponse
+    {
+        Gate::authorize('review', $claim);
 
         $approved = DB::transaction(function () use ($claim) {
-            $item  = Item::whereKey($claim->item_id)->lockForUpdate()->firstOrFail();
+            $item = Item::whereKey($claim->item_id)->lockForUpdate()->firstOrFail();
             $fresh = Claim::whereKey($claim->id)->lockForUpdate()->firstOrFail();
 
             if ($fresh->status !== Claim::STATUS_PENDING || $item->status !== Item::STATUS_OPEN) {
                 return false;
             }
 
-            $fresh->update(['status' => Claim::STATUS_APPROVED, 'reviewed_at' => now()]);
+            $fresh->update([
+                'claim_code' => 'KLM-'.str_pad((string) $fresh->id, 4, '0', STR_PAD_LEFT),
+                'status' => Claim::STATUS_APPROVED,
+                'reviewed_at' => now(),
+            ]);
+
             $this->resolveItemForClaim($item, $fresh);
 
             return true;
         });
 
         return $approved
-            ? back()->with('status', 'Klaim disetujui dan status barang ditandai selesai.')
+            ? back()->with('status', 'Klaim disetujui! Kode pengambilan barang telah diterbitkan.')
             : back()->with('error', 'Klaim ini sudah diproses atau barang sudah selesai.');
+    }
+
+    public function reject(Request $request, Claim $claim): RedirectResponse
+    {
+        Gate::authorize('review', $claim);
+
+        if ($claim->status !== Claim::STATUS_PENDING) {
+            return back()->with('error', 'Klaim ini sudah diproses sebelumnya.');
+        }
+
+        $validated = $request->validate([
+            'rejection_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $claim->update([
+            'status' => Claim::STATUS_REJECTED,
+            'rejection_reason' => filled($validated['rejection_reason'] ?? null)
+                ? $validated['rejection_reason']
+                : 'Jawaban verifikasi belum sesuai dengan ciri barang yang disimpan.',
+            'reviewed_at' => now(),
+        ]);
+
+        return back()->with('status', 'Klaim ditolak.');
+    }
+
+    public function markPickedUp(Claim $claim): RedirectResponse
+    {
+        Gate::authorize('pickup', $claim);
+
+        $claim->update(['picked_up_at' => now()]);
+
+        return back()->with('status', 'Penyerahan barang di PJ berhasil dikonfirmasi.');
     }
 
     public function cancel(Request $request, Claim $claim): RedirectResponse
     {
-        abort_if($claim->user_id !== $request->user()->id, 403);
-
-        if ($claim->status !== Claim::STATUS_PENDING) {
-            return back()->with('error', 'Hanya klaim yang masih menunggu yang dapat dibatalkan.');
-        }
+        Gate::authorize('cancel', $claim);
 
         if ($claim->proof_image) {
             Storage::disk('local')->delete($claim->proof_image);
         }
 
         $request->user()->claimedItems()
-            ->wherePivot('status', Claim::STATUS_PENDING)
+            ->wherePivot('id', $claim->id)
             ->detach($claim->item_id);
 
-        return back()->with('status', 'Klaim dibatalkan.');
+        return back()->with('status', 'Klaim berhasil dibatalkan.');
     }
 
-    public function proof(Request $request, Claim $claim): StreamedResponse
+    public function proof(Claim $claim): StreamedResponse
     {
-        $userId = $request->user()->id;
-        abort_unless($userId === $claim->user_id || $userId === $claim->item->user_id, 403);
+        Gate::authorize('view', $claim);
         abort_if(! $claim->proof_image || ! Storage::disk('local')->exists($claim->proof_image), 404);
 
         return Storage::disk('local')->download(
@@ -147,32 +213,9 @@ class ClaimController extends Controller
         );
     }
 
-    /**
-     * Reject a pending claim (owner only).
-     */
-    public function reject(Request $request, Claim $claim): RedirectResponse
+    public function markFound(Item $item): RedirectResponse
     {
-        $item = $claim->item;
-        abort_if($item->user_id !== $request->user()->id, 403);
-
-        if ($claim->status !== Claim::STATUS_PENDING) {
-            return back()->with('error', 'Klaim ini sudah diproses sebelumnya.');
-        }
-
-        $claim->update([
-            'status' => Claim::STATUS_REJECTED,
-            'reviewed_at' => now(),
-        ]);
-
-        return back()->with('status', 'Klaim ditolak.');
-    }
-
-    /**
-     * Mark an item as found/resolved via the Found button (owner only).
-     */
-    public function markFound(Request $request, Item $item): RedirectResponse
-    {
-        abort_if($item->user_id !== $request->user()->id, 403);
+        Gate::authorize('markItemFound', $item);
 
         if ($item->status !== Item::STATUS_RESOLVED) {
             $item->update(['status' => Item::STATUS_RESOLVED]);
@@ -190,6 +233,7 @@ class ClaimController extends Controller
             ->where('status', Claim::STATUS_PENDING)
             ->update([
                 'status' => Claim::STATUS_REJECTED,
+                'rejection_reason' => 'Barang telah disetujui untuk pengklaim lain yang terverifikasi.',
                 'reviewed_at' => now(),
             ]);
     }
