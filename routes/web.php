@@ -64,3 +64,6 @@ Route::get('/items/{item}', [ItemController::class, 'show'])->name('items.show')
 require __DIR__.'/claims.php';
 
 
+// testing comments
+Route::view('/test', 'test');
+
