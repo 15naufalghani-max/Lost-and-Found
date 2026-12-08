@@ -22,6 +22,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthenticatedSessionController::class, 'store']);
 });
 
+
 // Authenticated session & email verification routes
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
@@ -52,7 +53,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 
     Route::get('/items/{item}/claims/create', [ClaimController::class, 'create'])->name('claims.create');
-    Route::post('/items/{item}/claims', [ClaimController::class, 'store'])->name('claims.store');
+    Route::post('/items/{item}/claims', [ClaimController::class, 'store'])
+        ->name('claims.store')
+        ->middleware('throttle:10,1');
     Route::match(['post', 'patch'], '/claims/{claim}/approve', [ClaimController::class, 'approve'])->name('claims.approve');
     Route::match(['post', 'patch'], '/claims/{claim}/reject', [ClaimController::class, 'reject'])->name('claims.reject');
 });
@@ -61,4 +64,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::get('/items', [ItemController::class, 'index'])->name('items.index');
 Route::get('/items/{item}', [ItemController::class, 'show'])->name('items.show');
 require __DIR__.'/claims.php';
+
 

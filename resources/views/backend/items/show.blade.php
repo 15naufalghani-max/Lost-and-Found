@@ -3,8 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $item->title }} — Lost & Found UPNVJ</title>
+    <title>{{ $item->title }} — Lost &amp; Found UPNVJ</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Poppins:wght@400;500;600;700&display=swap">
+
     <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css'])
 </head>
 <body class="bg-slate-50 min-h-screen p-6 text-slate-800">
     <div class="max-w-3xl mx-auto space-y-6">
@@ -31,7 +37,7 @@
             <p class="mt-4 text-slate-700 whitespace-pre-line">{{ $item->description }}</p>
 
             @auth
-                <div class="mt-6 flex flex-wrap gap-3">
+                <div class="mt-6 flex flex-wrap items-center gap-3">
                     @if (auth()->id() === $item->user_id && $item->status === 'open')
                         <form method="POST" action="{{ route('items.found', $item) }}">
                             @csrf
