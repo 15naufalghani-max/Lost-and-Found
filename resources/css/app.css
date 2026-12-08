@@ -12,20 +12,20 @@
 }
 
 :root {
-    --chocolate-50: #fdf3eb;
+    --chocolate-50: #fcf1e8;
     --chocolate-100: #fae4d2;
     --chocolate-200: #f3c9a8;
     --chocolate-300: #ebac7c;
     --chocolate-400: #e08f54;
     --chocolate-500: #d57530;
-    --chocolate-600: #b85c1c;
-    --chocolate-700: #8f4614;
-    --chocolate-800: #693410;
-    --chocolate-900: #45220b;
+    --chocolate-600: #b05a1c;
+    --chocolate-700: #8e4716;
+    --chocolate-800: #6b3611;
+    --chocolate-900: #4a250c;
 
     --peach-50: #fff7f2;
-    --peach-100: #fff0e6;
-    --peach-200: #ffe7d6;
+    --peach-100: #ffe7d6;
+    --peach-200: #ffe6d6;
     --peach-300: #ffd9c0;
     --peach-400: #ffcaa8;
     --peach-500: #ffbc92;
@@ -46,7 +46,7 @@
     --beige-900: #454230;
 
     --amber-50: #fefceb;
-    --amber-100: #fbf8d3;
+    --amber-100: #fcfae5;
     --amber-200: #f8f2b8;
     --amber-300: #f5eda0;
     --amber-400: #f1e88e;
@@ -63,18 +63,32 @@
     --olive-400: #b2c684;
     --olive-500: #9fb768;
     --olive-600: #889957;
-    --olive-700: #5f6f3a;
+    --olive-700: #5e7232;
     --olive-800: #465327;
-    --olive-900: #2f3819;
+    --olive-900: #3f4d1f;
 
     /* Netral */
     --white: #ffffff;
     --ink: #1e293b;          /* teks utama */
-    --ink-strong: #0f172a;   /* teks di atas Chocolate (kontras 5,45) */
+    --ink-strong: #2a1608;   /* teks di atas Chocolate (Figma: text/on-chocolate) */
     --text-soft: #475569;    /* teks sekunder di atas Beige atau Peach */
     --text-muted: #64748b;   /* teks sekunder, hanya di atas putih */
     --border: #cbd5e1;
     --muted-bg: #f1f5f9;
+    --slate-100: #f1f5f9;
+    --slate-400: #94a3b8;
+    --slate-600: #475569;
+    --slate-700: #334155;
+
+    /* Token semantik. Namanya mengikuti variabel di Figma (surface/page -> --surface-page). */
+    --surface-page: var(--beige-500);
+    --surface-card: var(--white);
+    --border-ink: var(--ink);
+    --color-text-primary: var(--ink);
+    --color-text-body: #475569;
+    --color-text-secondary: #64748b;
+    --color-text-on-chocolate: var(--ink-strong);
+    --color-text-link: var(--chocolate-700);
 
     /* Status sistem */
     --success: #16a34a;
@@ -123,9 +137,14 @@
     --border-default: 2px solid var(--ink);
     --border-dashed: 2px dashed var(--ink);
     --border-emphasis: 2px solid var(--chocolate-500);
-    --shadow-subtle: 0 4px 0 var(--ink);
-    --shadow-card: 0 6px 0 var(--ink);
-    --shadow-elevated: 0 8px 0 var(--ink);
+    --shadow-chunky-sm: 0 3px 0 var(--ink);
+    --shadow-chunky-md: 0 5px 0 var(--ink);
+    --shadow-chunky-lg: 0 8px 0 var(--ink);
+    --shadow-sticker: 0 5px 0 rgb(30 41 59 / 12%);
+    /* Nama lama tetap ada karena dipakai file CSS teman (comments.css, dll.) */
+    --shadow-subtle: var(--shadow-chunky-sm);
+    --shadow-card: var(--shadow-chunky-md);
+    --shadow-elevated: var(--shadow-chunky-lg);
     --focus-ring: 3px solid var(--chocolate-700);
     --white-ring: 3px solid var(--white);
 }
@@ -269,17 +288,17 @@ html {
     padding-inline: var(--space-12);
 }
 
-.btn[href]:hover {
+.btn:is([href], button, summary):hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--ink);
+    box-shadow: var(--shadow-chunky-md);
 }
 
-.btn[href]:active {
-    transform: translateY(4px);
+.btn:is([href], button, summary):active {
+    transform: translateY(2px);
     box-shadow: none;
 }
 
-.btn--primary[href]:hover {
+.btn--primary:is([href], button, summary):hover {
     background: var(--chocolate-400);
 }
 
@@ -291,7 +310,7 @@ html {
     background: var(--olive-400);
 }
 
-.btn--plain[href]:hover {
+.btn--plain:is([href], button, summary):hover {
     background: var(--amber-100);
 }
 
@@ -469,12 +488,13 @@ a[aria-disabled='true'] {
 }
 
 /* 4. NAVBAR ----------------------------------------------------------- */
+/* Dipakai dua navbar: tamu (landing page) dan app (setelah login). */
 .site-header {
     position: sticky;
     top: 0;
     z-index: 20;
     border-bottom: var(--border-default);
-    background: var(--beige-500);
+    background: var(--surface-page);
 }
 
 .site-nav {
@@ -482,17 +502,24 @@ a[aria-disabled='true'] {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-6);
+    max-width: 1200px;
     min-height: 72px;
-    padding-inline: var(--space-16);
+    padding: 14px var(--space-8);
+}
+
+/* Navbar tamu: isi navbar berlatar Pale Amber muda, sesuai Figma. */
+.site-nav--tamu {
+    background: var(--amber-100);
 }
 
 .brand {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: 10px;
+    color: var(--color-text-primary);
     font-family: var(--font-display);
     font-size: 22px;
-    font-weight: 700;
+    font-weight: 800;
     line-height: 1;
     white-space: nowrap;
 }
@@ -505,32 +532,199 @@ a[aria-disabled='true'] {
     border: var(--border-default);
     border-radius: var(--radius-md);
     background: var(--chocolate-500);
-    transform: rotate(4deg);
+    transform: rotate(6deg);
 }
 
-.brand__amp {
-    color: var(--chocolate-600);
+.brand__mark .icon {
+    width: 22px;
+    height: 22px;
 }
 
 .site-nav__links {
     display: flex;
-    gap: 44px;
+    gap: var(--space-1);
 }
 
+/* Link "ghost": pill tanpa garis. */
 .site-nav__link {
-    padding-block: var(--space-2);
-    font-weight: 500;
-    text-underline-offset: 6px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px var(--space-5);
+    border-radius: var(--radius-pill);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background-color 150ms ease;
 }
 
-.site-nav__link:hover {
-    color: var(--chocolate-700);
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
+.site-nav__link[href]:hover {
+    background: var(--white);
+}
+
+/* Link halaman yang sedang dibuka */
+.site-nav__link[aria-current='page'] {
+    background: var(--ink);
+    color: var(--beige-500);
+}
+
+.site-nav__cta {
+    font-size: 15px;
 }
 
 .mobile-menu {
     display: none;
+}
+
+/* Navbar app (setelah login) */
+.app-nav__left {
+    display: flex;
+    align-items: center;
+    gap: var(--space-10);
+}
+
+.app-nav__right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Dropdown tanpa JavaScript, memakai <details>. */
+.dropdown {
+    position: relative;
+}
+
+.dropdown > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.dropdown > summary::-webkit-details-marker {
+    display: none;
+}
+
+.dropdown__menu {
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    right: 0;
+    z-index: 30;
+    display: grid;
+    gap: var(--space-1);
+    min-width: 220px;
+    padding: var(--space-2);
+    border: var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--white);
+    box-shadow: var(--shadow-chunky-sm);
+}
+
+.dropdown__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: var(--text-small);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dropdown__item[href]:hover,
+button.dropdown__item:hover {
+    background: var(--amber-100);
+}
+
+.dropdown__item:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 1px;
+}
+
+.dropdown__item--danger {
+    color: var(--error);
+}
+
+.dropdown__divider {
+    height: 1px;
+    margin-block: var(--space-1);
+    background: var(--border);
+}
+
+.dropdown > summary[aria-disabled='true'] {
+    cursor: not-allowed;
+}
+
+/* Tombol lonceng notifikasi */
+.icon-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--white);
+}
+
+.icon-btn[href]:hover {
+    background: var(--amber-100);
+}
+
+.icon-btn__dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-circle);
+    background: var(--chocolate-500);
+}
+
+/* Tombol akun: avatar + nama + panah */
+.account-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    border: var(--border-default);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.account-btn:hover {
+    background: var(--amber-100);
+}
+
+.avatar {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--peach-200);
+    font-size: var(--text-small);
+    font-weight: 600;
+}
+
+/* Panah dropdown berputar saat menu terbuka */
+.dropdown__chevron {
+    transition: transform 150ms ease;
+}
+
+.dropdown[open] .dropdown__chevron {
+    transform: rotate(180deg);
 }
 
 /* 5. HERO DAN PITA ---------------------------------------------------- */
@@ -1313,7 +1507,7 @@ a[aria-disabled='true'] {
 .cta {
     position: relative;
     overflow: hidden;
-    padding-block: 168px 160px;
+    padding-block: 170px 160px;
 }
 
 .cta__content {
@@ -1325,11 +1519,12 @@ a[aria-disabled='true'] {
 }
 
 .cta__title {
+    max-width: 760px;
     font-family: var(--font-display);
-    font-size: var(--text-h1);
+    font-size: 60px;
     font-weight: 800;
-    line-height: 1.08;
-    letter-spacing: -0.015em;
+    line-height: 1.1;
+    letter-spacing: -1.8px;
 }
 
 .cta__line {
@@ -1337,53 +1532,59 @@ a[aria-disabled='true'] {
 }
 
 .cta__text {
-    margin-top: var(--space-4);
-    color: var(--text-soft);
-    font-size: var(--text-body-lg);
+    max-width: 640px;
+    margin-top: var(--space-3);
+    color: var(--color-text-body);
+    font-size: 17px;
 }
 
 .cta__content .btn {
-    margin-top: var(--space-5);
+    min-width: 313px;
     min-height: 56px;
+    margin-top: var(--space-4);
 }
 
 .cta__art {
     position: absolute;
-    width: 124px;
-    height: 124px;
 }
 
 .cta__art--umbrella {
-    top: 100px;
-    left: calc(50% - 610px);
+    top: 80px;
+    left: calc(50% - 601px);
+    width: 166px;
+    height: 166px;
     transform: rotate(12deg);
 }
 
 .cta__art--wallet {
-    top: 112px;
-    right: calc(50% - 612px);
+    top: 120px;
+    right: calc(50% - 621px);
+    width: 148px;
+    height: 148px;
     transform: rotate(-10deg);
 }
 
 .cta__art--book {
-    right: calc(50% - 468px);
-    bottom: 58px;
-    width: 100px;
-    height: 100px;
+    top: 391px;
+    right: calc(50% - 491px);
+    width: 117px;
+    height: 117px;
     transform: rotate(8deg);
 }
 
 .cta__sparkle {
-    bottom: 84px;
-    left: calc(50% - 490px);
+    top: 451px;
+    left: calc(50% - 493px);
+    width: 36px;
+    height: 36px;
 }
 
 /* 12. FOOTER ---------------------------------------------------------- */
-/* Warna mengikuti desain. Kontras teksnya di bawah WCAG AA (lihat point.md). */
+/* Footer tamu (landing page). Warna mengikuti desain. Kontras teksnya di bawah WCAG AA (lihat point.md). */
 .site-footer {
     padding-block: var(--space-16) var(--space-8);
     background: var(--olive-600);
-    color: var(--muted-bg);
+    color: var(--slate-100);
     font-size: var(--text-small);
 }
 
@@ -1394,23 +1595,19 @@ a[aria-disabled='true'] {
 }
 
 .site-footer__about {
-    max-width: 340px;
+    max-width: 380px;
 }
 
 .site-footer__brand {
-    color: var(--beige-500);
+    color: var(--ink);
     font-family: var(--font-display);
-    font-size: 25px;
-    font-weight: 700;
-    line-height: 1;
-}
-
-.site-footer__amp {
-    color: var(--peach-500);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.1;
 }
 
 .site-footer__desc {
-    margin-top: var(--space-4);
+    margin-top: 14px;
     line-height: 22px;
 }
 
@@ -1424,14 +1621,16 @@ a[aria-disabled='true'] {
     font-family: var(--font-ui);
     font-size: var(--text-caption);
     font-weight: 600;
-    letter-spacing: 0.1em;
+    line-height: 16px;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
 .site-footer__links {
     display: grid;
     gap: 10px;
-    margin-top: var(--space-2);
+    margin-top: 10px;
+    line-height: 22px;
 }
 
 .site-footer__links a[href]:hover {
@@ -1450,8 +1649,401 @@ a[aria-disabled='true'] {
     gap: var(--space-2) var(--space-6);
     margin-top: var(--space-10);
     padding-top: var(--space-5);
-    border-top: 2px solid #687760;
+    border-top: 1px solid var(--slate-600);
     font-size: 13px;
+}
+
+/* Footer app (setelah login). Teks ink di atas Muted Olive, kontras 6,6. */
+.app-footer {
+    padding-block: var(--space-12) var(--space-10);
+    background: var(--olive-500);
+    color: var(--ink);
+    font-size: var(--text-small);
+}
+
+.app-footer__top {
+    display: grid;
+    grid-template-columns: 1fr 300px 300px;
+}
+
+.app-footer__brand {
+    gap: 10px;
+    font-size: 24px;
+}
+
+.app-footer__brand .brand__mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+}
+
+.app-footer__brand .brand__mark .icon {
+    width: 20px;
+    height: 20px;
+}
+
+.app-footer__desc {
+    margin-top: 10px;
+    line-height: 22px;
+}
+
+.app-footer__heading {
+    font-family: var(--font-ui);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.app-footer__list {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    line-height: 22px;
+}
+
+.app-footer__list a[href]:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.app-footer__info {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.app-footer__note {
+    margin-top: var(--space-2);
+    font-size: var(--text-caption);
+    line-height: 18px;
+}
+
+.app-footer__bottom {
+    margin-top: 28px;
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--ink);
+    font-size: var(--text-caption);
+}
+
+.app-footer :where(a):focus-visible {
+    outline-color: var(--ink);
+}
+
+/* 12B. BERANDA (setelah login) ---------------------------------------- */
+.beranda {
+    padding-block: var(--space-10) var(--space-20);
+}
+
+.beranda__container {
+    display: grid;
+    gap: 28px;
+}
+
+.beranda__title {
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -1px;
+}
+
+.beranda__lead {
+    margin-top: 6px;
+    color: var(--color-text-body);
+    line-height: 26px;
+}
+
+/* Kartu statistik */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-6);
+}
+
+.stat-card {
+    display: grid;
+    gap: 10px;
+    padding: var(--space-5);
+    border: var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-chunky-sm);
+}
+
+.stat-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.stat-card__label {
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.stat-card__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+}
+
+.stat-card__value {
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.stat-card__caption {
+    color: var(--color-text-secondary);
+    font-size: var(--text-caption);
+    line-height: 1.5;
+}
+
+.bg-peach-100 {
+    background: var(--peach-100);
+}
+
+.bg-amber-100 {
+    background: var(--amber-100);
+}
+
+.bg-olive-100 {
+    background: var(--olive-100);
+}
+
+/* Panel "Barang terbaru" */
+.panel {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    border: var(--border-default);
+    border-radius: 20px;
+    background: var(--surface-card);
+    box-shadow: var(--shadow-chunky-sm);
+}
+
+.panel__title {
+    font-size: var(--text-h4);
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+/* Tab filter tanpa JavaScript: radio tersembunyi + label. */
+.tabs {
+    display: inline-flex;
+    gap: var(--space-1);
+    justify-self: start;
+    padding: var(--space-1);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-pill);
+}
+
+.tabs__tab {
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 18px;
+    cursor: pointer;
+}
+
+.tabs__tab:hover {
+    background: var(--amber-100);
+}
+
+#filter-semua:checked ~ .tabs [for='filter-semua'],
+#filter-hilang:checked ~ .tabs [for='filter-hilang'],
+#filter-temuan:checked ~ .tabs [for='filter-temuan'] {
+    background: var(--ink);
+    color: var(--beige-500);
+}
+
+#filter-semua:focus-visible ~ .tabs [for='filter-semua'],
+#filter-hilang:focus-visible ~ .tabs [for='filter-hilang'],
+#filter-temuan:focus-visible ~ .tabs [for='filter-temuan'] {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+#filter-hilang:checked ~ .item-row .item-card--temuan,
+#filter-temuan:checked ~ .item-row .item-card--hilang {
+    display: none;
+}
+
+.item-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+}
+
+/* Kartu barang (katalog) */
+.item-card {
+    flex: none;
+    width: 231px;
+    overflow: hidden;
+    border: var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-chunky-sm);
+}
+
+.item-card__thumb {
+    height: 168px;
+    border-bottom: var(--border-default);
+}
+
+.item-card__thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.item-card__body {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+}
+
+.item-card__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip {
+    display: inline-block;
+    padding: var(--space-1) 14px;
+    border: var(--border-default);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.chip--amber {
+    background: var(--amber-500);
+}
+
+.chip--peach {
+    background: var(--peach-500);
+}
+
+.chip--olive {
+    background: var(--olive-500);
+}
+
+.item-card__title {
+    font-size: var(--text-h4);
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.item-card__meta {
+    display: grid;
+    gap: 6px;
+}
+
+.item-card__meta li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text-body);
+    font-size: var(--text-small);
+    line-height: 1.55;
+}
+
+.item-card__meta span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.item-card__meta .icon {
+    color: var(--ink);
+}
+
+.item-card__footer {
+    padding-top: var(--space-3);
+    border-top: 1px dashed var(--ink);
+}
+
+.text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-text-link);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.text-link .icon {
+    color: var(--ink);
+}
+
+.text-link[href]:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* Link "Lihat semua di Katalog" di ujung baris */
+.see-all {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    align-self: stretch;
+    width: 160px;
+    padding-inline: var(--space-2);
+    text-align: center;
+}
+
+.see-all__circle {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: var(--border-default);
+    border-radius: var(--radius-pill);
+    background: var(--chocolate-500);
+    box-shadow: var(--shadow-chunky-sm);
+    transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.see-all__label {
+    color: var(--color-text-link);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.see-all__caption {
+    color: var(--color-text-secondary);
+    font-size: var(--text-caption);
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.see-all[href]:hover .see-all__circle {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-chunky-md);
+}
+
+.see-all[href]:hover .see-all__label {
+    text-decoration: underline;
+    text-underline-offset: 4px;
 }
 
 /* 13. RESPONSIVE ------------------------------------------------------ */
@@ -1842,7 +2434,6 @@ a[aria-disabled='true'] {
     }
 }
 
-@import './search-filter.css';
 .found-wrapper {
     margin: var(--space-4) 0;
     font-family: 'Poppins', sans-serif;
@@ -1878,6 +2469,7 @@ a[aria-disabled='true'] {
     border-radius: var(--radius-pill);
 }
 
+@import './search-filter.css';
 @import './comments.css';
 @import './claimbutton.css';
 

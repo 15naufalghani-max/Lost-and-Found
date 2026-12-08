@@ -1,14 +1,12 @@
 {{--
-    Halaman Beranda setelah login (Figma: "04 — Beranda (setelah login)", desktop 1366).
+    Isi halaman Beranda setelah login (Figma: "04 — Beranda (setelah login)", desktop 1366).
+    File ini tidak punya route sendiri. home.blade.php memanggilnya dengan @include
+    bila pengunjung sudah login, jadi alamatnya tetap "/" (route home).
     Semua angka dan barang di bawah masih DATA CONTOH, belum dari database.
     TODO tim backend: kirim data asli dari controller, lalu hapus data contoh di bawah.
 --}}
-@extends('layouts.app', ['navbar' => 'app'])
-
-@section('title', 'Beranda')
-
 @php
-    $namaPengguna = auth()->user()?->name ?? 'Kenzia';
+    $namaPengguna = auth()->user()?->name ?? 'Pengguna';
     $namaDepan = Str::before($namaPengguna, ' ');
 
     // Sapaan sesuai jam di Jakarta (WIB).
@@ -45,7 +43,6 @@
     $urlKatalog = Route::has('items.index') ? route('items.index') : null;
 @endphp
 
-@section('content')
     <div class="beranda">
         <div class="site-container beranda__container">
             {{-- SAPAAN --}}
@@ -135,4 +132,3 @@
             </section>
         </div>
     </div>
-@endsection
