@@ -49,7 +49,20 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notification_settings' => 'array',
         ];
+    }
+
+    /** Jenis notifikasi yang bisa dimatikan di halaman Pengaturan. */
+    public const NOTIFICATION_TYPES = ['barang_ditemukan', 'laporan_diarsipkan', 'komentar_baru'];
+
+    /**
+     * Cek apakah user mau menerima notifikasi jenis tertentu.
+     * Bawaannya semua aktif. Status klaim selalu aktif, jadi tidak ada di daftar.
+     */
+    public function wantsNotification(string $type): bool
+    {
+        return (bool) (($this->notification_settings ?? [])[$type] ?? true);
     }
 
     public function items(): HasMany

@@ -1,0 +1,481 @@
+/* ==========================================================================
+   LAPORAN SAYA (Figma: "07 — Laporan Saya", desktop 1366 dan mobile 360)
+   ========================================================================== */
+
+.laporan {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    padding-block: var(--space-10) var(--space-20);
+}
+
+/* Judul halaman */
+.laporan__kepala {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.laporan__judul {
+    font-family: var(--font-display);
+    font-size: var(--text-h1);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+
+.laporan__lead {
+    color: var(--text-soft);
+    font-size: 18px;
+    line-height: 1.6;
+}
+
+/* Toolbar: tab di kiri, urutkan di kanan */
+.laporan__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.laporan-tab {
+    display: inline-flex;
+    gap: var(--space-1);
+    padding: 5px;
+    border: var(--border-default);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+}
+
+.laporan-tab__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 38px;
+    padding: var(--space-2) var(--space-2) var(--space-2) 18px;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.laporan-tab__link:not([aria-current='page']):hover {
+    background: var(--beige-400);
+}
+
+.laporan-tab__link[aria-current='page'] {
+    background: var(--ink);
+    color: var(--beige-500);
+}
+
+.laporan-tab__jumlah {
+    min-width: 24px;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--peach-100);
+    color: var(--ink);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.laporan-tab__link[aria-current='page'] .laporan-tab__jumlah {
+    background: var(--amber-300);
+}
+
+/* Urutkan (dropdown tanpa JavaScript) */
+.laporan-urut {
+    position: relative;
+}
+
+.laporan-urut__tombol {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 10px var(--space-3) 10px var(--space-4);
+    border: 1.5px solid var(--slate-400);
+    border-radius: var(--radius-md);
+    background: var(--white);
+    font-size: var(--text-small);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+
+.laporan-urut__tombol::-webkit-details-marker {
+    display: none;
+}
+
+.laporan-urut[open] .laporan-urut__tombol .icon {
+    transform: rotate(180deg);
+}
+
+.laporan-urut__menu {
+    position: absolute;
+    right: 0;
+    z-index: 5;
+    display: grid;
+    gap: 2px;
+    min-width: 100%;
+    margin-top: var(--space-2);
+    padding: 6px;
+    border: var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--white);
+    box-shadow: var(--shadow-chunky-sm);
+}
+
+.laporan-urut__menu a {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    border-radius: 8px;
+    font-size: var(--text-small);
+    font-weight: 500;
+}
+
+.laporan-urut__menu a:hover {
+    background: var(--beige-400);
+}
+
+.laporan-urut__menu a[aria-current='true'] {
+    font-weight: 700;
+}
+
+/* Daftar laporan */
+.laporan-daftar {
+    display: grid;
+    gap: 14px;
+}
+
+.laporan-baris {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) 300px auto;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-4);
+    border: var(--border-default);
+    border-radius: 18px;
+    background: var(--white);
+    box-shadow: var(--shadow-chunky-sm);
+}
+
+/* Laporan yang sudah diarsipkan tampil lebih pudar */
+.laporan-baris--arsip {
+    opacity: 0.7;
+}
+
+.laporan-baris__foto {
+    display: grid;
+    place-items: center;
+    width: 120px;
+    height: 90px;
+    overflow: hidden;
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-md);
+    background: var(--beige-400);
+}
+
+.laporan-baris__foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.laporan-baris__foto svg {
+    width: 64px;
+    height: 64px;
+}
+
+.laporan-baris__info,
+.laporan-baris__status {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    min-width: 0;
+}
+
+.laporan-baris__judul {
+    font-size: var(--text-h4);
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.laporan-baris__meta {
+    color: var(--text-muted);
+    font-size: var(--text-small);
+    line-height: 1.55;
+}
+
+.laporan-baris__keterangan {
+    color: var(--text-soft);
+    font-size: var(--text-caption);
+    line-height: 1.5;
+}
+
+.laporan-baris__detail {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--chocolate-700);
+    font-size: var(--text-small);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.laporan-baris__detail:hover {
+    text-decoration: underline;
+}
+
+/* Kondisi kosong */
+.laporan-kosong {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: 56px var(--space-10);
+    border: 2px dashed var(--ink);
+    border-radius: 24px;
+    background: var(--white);
+    text-align: center;
+}
+
+.laporan-kosong__stiker {
+    width: 104px;
+    height: 104px;
+    filter: drop-shadow(0 5px 0 rgba(30, 41, 59, 0.12));
+}
+
+.laporan-kosong__judul {
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+
+.laporan-kosong__teks {
+    max-width: 560px;
+    color: var(--text-soft);
+    line-height: 1.6;
+}
+
+/* Keterangan arsip */
+.laporan__catatan {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--text-caption);
+    line-height: 1.5;
+}
+
+.laporan__catatan .icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+/* Tombol mengambang "Lapor barang" di kanan bawah */
+.lapor-fab {
+    position: fixed;
+    right: var(--space-8);
+    bottom: var(--space-8);
+    z-index: 30;
+}
+
+.lapor-fab__tombol {
+    min-height: 52px;
+    padding: 12px var(--space-6);
+    font-size: var(--text-body);
+    box-shadow: 0 5px 0 var(--ink);
+    list-style: none;
+    cursor: pointer;
+}
+
+.lapor-fab__tombol::-webkit-details-marker {
+    display: none;
+}
+
+.lapor-fab__tombol .icon {
+    width: 20px;
+    height: 20px;
+    transition: transform 150ms ease;
+}
+
+.lapor-fab[open] .lapor-fab__tombol .icon {
+    transform: rotate(45deg);
+}
+
+.lapor-fab__menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + var(--space-3));
+    display: grid;
+    gap: var(--space-1);
+    width: 300px;
+    padding: 10px;
+    border: var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--white);
+    box-shadow: 0 5px 0 var(--ink);
+}
+
+.lapor-fab__item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: 10px;
+    border-radius: var(--radius-md);
+}
+
+.lapor-fab__item:hover {
+    background: var(--beige-400);
+}
+
+.lapor-fab__item strong {
+    display: block;
+    font-size: var(--text-small);
+    font-weight: 600;
+}
+
+.lapor-fab__item small {
+    display: block;
+    color: var(--text-muted);
+    font-size: var(--text-caption);
+    line-height: 1.5;
+}
+
+.lapor-fab__ikon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+}
+
+/* Tablet: kolom status turun ke bawah info */
+@media (max-width: 1024px) {
+    .laporan-baris {
+        grid-template-columns: 120px minmax(0, 1fr) auto;
+    }
+
+    .laporan-baris__status {
+        grid-column: 2 / -1;
+    }
+
+    .laporan-baris__detail {
+        grid-row: 1;
+        grid-column: 3;
+    }
+}
+
+/* Mobile 360: baris jadi kartu, tombol mengambang jadi bulat */
+@media (max-width: 640px) {
+    .laporan {
+        gap: var(--space-5);
+        padding-block: var(--space-6) 120px;
+    }
+
+    .laporan__lead {
+        font-size: var(--text-body);
+    }
+
+    .laporan__toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: start;
+    }
+
+    .laporan__toolbar nav,
+    .laporan-tab {
+        width: 100%;
+    }
+
+    .laporan-tab {
+        gap: 2px;
+        padding: 4px;
+    }
+
+    .laporan-tab__link {
+        justify-content: center;
+        gap: var(--space-1);
+        width: 100%;
+        padding-inline: var(--space-1);
+        font-size: 13px;
+    }
+
+    .laporan-tab__jumlah {
+        min-width: 20px;
+        padding-inline: 6px;
+    }
+
+    .laporan-tab li {
+        flex: 1;
+    }
+
+    .laporan-baris {
+        grid-template-columns: 88px minmax(0, 1fr);
+        gap: var(--space-3) var(--space-4);
+    }
+
+    .laporan-baris__foto {
+        width: 88px;
+        height: 72px;
+    }
+
+    .laporan-baris__status {
+        grid-column: 1 / -1;
+        padding-top: var(--space-3);
+        border-top: 1.5px dashed var(--border);
+    }
+
+    .laporan-baris__detail {
+        grid-row: auto;
+        grid-column: 1 / -1;
+        min-height: 32px;
+    }
+
+    .laporan-kosong {
+        padding: var(--space-10) var(--space-5);
+    }
+
+    .laporan__catatan {
+        align-items: flex-start;
+    }
+
+    .lapor-fab {
+        right: var(--space-4);
+        bottom: var(--space-4);
+    }
+
+    .lapor-fab__tombol {
+        width: 60px;
+        height: 60px;
+        padding: 0;
+        border-radius: 50%;
+    }
+
+    .lapor-fab__tombol .icon {
+        width: 26px;
+        height: 26px;
+    }
+
+    .lapor-fab__teks {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .lapor-fab__menu {
+        width: min(300px, calc(100vw - 32px));
+    }
+}

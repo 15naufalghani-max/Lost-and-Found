@@ -19,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Data navigasi untuk navbar dan footer (milik Kenzia, lihat tabel pembagian tugas).
         // Hanya memakai route dari kontrak: home, items.index, items.create, summary.index,
-        // profile.index, admin.claims.index, login, register, logout.
+        // profile.index, admin.claims.index, login, logout.
         // Route yang belum ada bernilai null: link tetap tampil, tetapi belum bisa diklik.
         View::composer([
             'layouts.navbar-tamu',
@@ -38,11 +38,10 @@ class AppServiceProvider extends ServiceProvider
                 'katalog' => $rute('items.index'),
                 'lapor_kehilangan' => $rute('items.create', ['type' => 'lost']),
                 'lapor_temuan' => $rute('items.create', ['type' => 'found']),
-                'laporan_saya' => $rute('summary.index'), // TODO: route summary.index belum dibuat.
+                'laporan_saya' => $rute('summary.index'),
                 'profil' => $rute('profile.index'),
                 'panel_verifikasi' => $rute('admin.claims.index'),
                 'masuk' => $rute('login'),
-                'daftar' => $rute('register'),
                 'keluar' => $rute('logout'),
                 // Belum ada di kontrak route, jadi belum bisa diklik.
                 'notifikasi' => null,

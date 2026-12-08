@@ -46,6 +46,13 @@
                 $authUser = auth()->user();
                 $firstName = \Illuminate\Support\Str::before(trim($authUser->name), ' ') ?: $authUser->name;
                 $userInitial = mb_strtoupper(mb_substr(trim($authUser->name), 0, 1)) ?: 'U';
+
+                // Menu yang sedang dibuka diberi pill navy (Figma: "Link / Beranda (aktif)").
+                $aktif = [
+                    'beranda' => request()->routeIs('home'),
+                    'katalog' => request()->routeIs('items.index', 'items.show'),
+                    'laporan' => request()->routeIs('summary.*'),
+                ];
             @endphp
             <div class="site-container site-nav site-nav--auth">
                 <div class="site-nav__left">
@@ -59,10 +66,11 @@
                         </summary>
                         <nav class="mobile-menu__panel" aria-label="Menu mobile">
                             <ul class="mobile-menu__links">
-                                <li><a class="mobile-menu__link" href="{{ route('home') }}">Beranda</a></li>
-                                <li><a class="mobile-menu__link" href="{{ route('items.index') }}">Katalog</a></li>
-                                <li><a class="mobile-menu__link" href="{{ route('profile.index') }}#laporan-saya">Laporan Saya</a></li>
+                                <li><a class="mobile-menu__link" href="{{ route('home') }}" @if ($aktif['beranda']) aria-current="page" @endif>Beranda</a></li>
+                                <li><a class="mobile-menu__link" href="{{ route('items.index') }}" @if ($aktif['katalog']) aria-current="page" @endif>Katalog</a></li>
+                                <li><a class="mobile-menu__link" href="{{ route('summary.index') }}" @if ($aktif['laporan']) aria-current="page" @endif>Laporan Saya</a></li>
                                 <li><a class="mobile-menu__link" href="{{ route('profile.index') }}">Profil Saya</a></li>
+                                <li><a class="mobile-menu__link" href="{{ route('settings.index') }}" @if (request()->routeIs('settings.*')) aria-current="page" @endif>Pengaturan</a></li>
                             </ul>
                             <div class="mobile-menu__actions">
                                 <a class="btn btn--primary" href="{{ route('items.create') }}">
@@ -93,20 +101,23 @@
                 {{-- Menu desktop --}}
                 <nav class="site-nav__main" aria-label="Menu utama">
                     <ul class="site-nav__links">
-                        <li><a class="site-nav__link" href="{{ route('home') }}">Beranda</a></li>
-                        <li><a class="site-nav__link" href="{{ route('items.index') }}">Katalog</a></li>
-                        <li><a class="site-nav__link" href="{{ route('profile.index') }}#laporan-saya">Laporan Saya</a></li>
+                        <li><a class="site-nav__link" href="{{ route('home') }}" @if ($aktif['beranda']) aria-current="page" @endif>Beranda</a></li>
+                        <li><a class="site-nav__link" href="{{ route('items.index') }}" @if ($aktif['katalog']) aria-current="page" @endif>Katalog</a></li>
+                        <li><a class="site-nav__link" href="{{ route('summary.index') }}" @if ($aktif['laporan']) aria-current="page" @endif>Laporan Saya</a></li>
                     </ul>
                 </nav>
 
                 {{-- Aksi kanan --}}
                 <div class="site-nav__actions">
+                    {{-- Di halaman Laporan Saya tombol ini diganti tombol mengambang (catatan Figma). --}}
+                    @unless ($aktif['laporan'])
                     <a class="btn btn--primary btn--small site-nav__cta" href="{{ route('items.create') }}">
                         <svg class="icon icon--small" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 5v14M5 12h14" />
                         </svg>
                         Lapor barang
                     </a>
+                    @endunless
 
                     <details class="nav-notif">
                         <summary class="nav-icon-btn" aria-label="Notifikasi">
@@ -135,7 +146,7 @@
                         </summary>
                         <div class="nav-user__menu">
                             <a class="nav-user__item" href="{{ route('profile.index') }}">Profil Saya</a>
-                            <a class="nav-user__item" href="{{ route('items.index') }}">Katalog Barang</a>
+                            <a class="nav-user__item" href="{{ route('settings.index') }}" @if (request()->routeIs('settings.*')) aria-current="page" @endif>Pengaturan</a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit" class="nav-user__item nav-user__item--danger">Keluar</button>
