@@ -10,14 +10,15 @@
     $categories = $categories ?? ['Elektronik', 'Dompet & kartu', 'Earphone & aksesori', 'Kunci', 'Botol & tumbler', 'Tas', 'Buku & alat tulis', 'Payung', 'Lainnya'];
     $locations  = $locations ?? ['Gedung FIK', 'Parkiran (semua area)', 'Perpustakaan', 'Kantin FIK', 'Masjid kampus', 'Musala', 'Lab Komputer', 'Lapangan', 'Taman depan'];
 
-    $dateValue   = old('occurred_at', $item?->occurred_at ? \Illuminate\Support\Carbon::parse($item->occurred_at)->format('Y-m-d') : '');
+    $dateValue   = old('occurred_at', old('event_at', $item?->event_at ? \Illuminate\Support\Carbon::parse($item->event_at)->format('Y-m-d') : ''));
     $contactType = old('contact_type', $item->contact_type ?? 'whatsapp');
-    $contactValue = old('contact_value', $item->contact_value ?? data_get(auth()->user(), 'phone', ''));
+    $contactValue = old('contact_value', $item->contact_value ?? data_get(auth()->user(), 'whatsapp', data_get(auth()->user(), 'phone', '')));
     $descText    = old('description', $item->description ?? '');
 
     // Ambil foto yang sudah ada saat edit.
     $currentPhotos = collect($item->photos ?? [])->filter()->values();
-    if ($currentPhotos->isEmpty() && ! empty($item->image_path)) { $currentPhotos = collect([$item->image_path]); }
+    if ($currentPhotos->isEmpty() && ! empty($item->image)) { $currentPhotos = collect([$item->image]); }
+    elseif ($currentPhotos->isEmpty() && ! empty($item->image_path)) { $currentPhotos = collect([$item->image_path]); }
 
     // Pesan error foto bisa datang dari "photos" atau "photos.0", "photos.1", dst.
     $photoError = $errors->first('photos') ?: collect($errors->get('photos.*'))->flatten()->first();

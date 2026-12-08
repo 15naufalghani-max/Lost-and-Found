@@ -63,6 +63,9 @@
                                 <li><a class="mobile-menu__link" href="{{ route('items.index') }}">Katalog</a></li>
                                 <li><a class="mobile-menu__link" href="{{ route('profile.index') }}#laporan-saya">Laporan Saya</a></li>
                                 <li><a class="mobile-menu__link" href="{{ route('profile.index') }}">Profil Saya</a></li>
+                                @if ($authUser->isStaffVerifier())
+                                    <li><a class="mobile-menu__link" href="{{ route('admin.claims.index') }}">Panel Verifikasi</a></li>
+                                @endif
                             </ul>
                             <div class="mobile-menu__actions">
                                 <a class="btn btn--primary" href="{{ route('items.create') }}">
@@ -96,6 +99,9 @@
                         <li><a class="site-nav__link" href="{{ route('home') }}">Beranda</a></li>
                         <li><a class="site-nav__link" href="{{ route('items.index') }}">Katalog</a></li>
                         <li><a class="site-nav__link" href="{{ route('profile.index') }}#laporan-saya">Laporan Saya</a></li>
+                        @if ($authUser->isStaffVerifier())
+                            <li><a class="site-nav__link" href="{{ route('admin.claims.index') }}">Panel Verifikasi</a></li>
+                        @endif
                     </ul>
                 </nav>
 
@@ -136,6 +142,9 @@
                         <div class="nav-user__menu">
                             <a class="nav-user__item" href="{{ route('profile.index') }}">Profil Saya</a>
                             <a class="nav-user__item" href="{{ route('items.index') }}">Katalog Barang</a>
+                            @if ($authUser->isStaffVerifier())
+                                <a class="nav-user__item" href="{{ route('admin.claims.index') }}">Panel Verifikasi</a>
+                            @endif
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit" class="nav-user__item nav-user__item--danger">Keluar</button>

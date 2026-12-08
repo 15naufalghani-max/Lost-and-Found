@@ -27,7 +27,7 @@ class ClaimSeeder extends Seeder
                 continue;
             }
 
-            Claim::firstOrCreate(
+            $claim = Claim::firstOrCreate(
                 [
                     'item_id' => $item->id,
                     'user_id' => $claimant->id,
@@ -36,9 +36,16 @@ class ClaimSeeder extends Seeder
                     'answer' => $index === 0
                         ? 'Ada stiker logo FIK UPNVJ dan stiker kucing putih di bagian bawah.'
                         : 'Gantungan bebek warna kuning dengan tulisan FIK 25.',
+                    'contact_type' => 'whatsapp',
+                    'contact_value' => '08123456789' . $index,
+                    'proof_images' => [],
                     'status' => Claim::STATUS_PENDING,
                 ]
             );
+
+            if (! $claim->claim_code) {
+                $claim->update(['claim_code' => Claim::generateClaimCode($claim->id)]);
+            }
         }
     }
 }

@@ -8,19 +8,9 @@ use App\Models\User;
 
 class ClaimPolicy
 {
-    public function isStaffVerifier(User $user): bool
-    {
-        return in_array(mb_strtolower((string) ($user->role ?? '')), ['admin', 'pj'], true);
-    }
-
     public function canVerifyItem(User $user, Item $item): bool
     {
-        return $user->id === $item->user_id || $this->isStaffVerifier($user);
-    }
-
-    public function viewAnyAdmin(User $user): bool
-    {
-        return $this->isStaffVerifier($user);
+        return $user->id === $item->user_id;
     }
 
     public function create(User $user, Item $item): bool
@@ -73,7 +63,7 @@ class ClaimPolicy
     }
 
     /**
-     * Verifikasi klaim dapat dilakukan oleh Pemilik Postingan Barang Temuan ATAU Admin/PJ.
+     * Verifikasi klaim hanya dapat dilakukan oleh pemilik postingan barang temuan.
      */
     public function review(User $user, Claim $claim): bool
     {

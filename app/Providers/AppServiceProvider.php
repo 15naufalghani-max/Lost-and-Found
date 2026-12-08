@@ -19,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Data navigasi untuk navbar dan footer (milik Kenzia, lihat tabel pembagian tugas).
         // Hanya memakai route dari kontrak: home, items.index, items.create, summary.index,
-        // profile.index, admin.claims.index, login, register, logout.
+        // profile.index, login, register, logout.
         // Route yang belum ada bernilai null: link tetap tampil, tetapi belum bisa diklik.
         View::composer([
             'layouts.navbar-tamu',
@@ -40,7 +40,6 @@ class AppServiceProvider extends ServiceProvider
                 'lapor_temuan' => $rute('items.create', ['type' => 'found']),
                 'laporan_saya' => $rute('summary.index'), // TODO: route summary.index belum dibuat.
                 'profil' => $rute('profile.index'),
-                'panel_verifikasi' => $rute('admin.claims.index'),
                 'masuk' => $rute('login'),
                 'daftar' => $rute('register'),
                 'keluar' => $rute('logout'),
@@ -58,16 +57,12 @@ class AppServiceProvider extends ServiceProvider
                 ['label' => 'Layanan PJ', 'url' => $section.'layanan-pj'],
             ];
 
-            // Setelah login. Panel Verifikasi hanya untuk akun dengan role admin.
+            // Setelah login.
             $menuApp = [
                 ['label' => 'Beranda', 'url' => $nav['home'], 'aktif' => request()->routeIs('home')],
                 ['label' => 'Katalog', 'url' => $nav['katalog'], 'aktif' => request()->routeIs('items.index')],
                 ['label' => 'Laporan Saya', 'url' => $nav['laporan_saya'], 'aktif' => request()->routeIs('summary.*')],
             ];
-            if (($user?->role ?? null) === 'admin') {
-                $menuApp[] = ['label' => 'Panel Verifikasi', 'url' => $nav['panel_verifikasi'], 'aktif' => request()->routeIs('admin.claims.*')];
-            }
-
             $footerTamu = [
                 'Jelajahi' => [
                     ['label' => 'Cara Kerja', 'url' => $section.'cara-kerja'],

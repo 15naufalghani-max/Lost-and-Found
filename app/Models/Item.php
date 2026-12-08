@@ -38,6 +38,7 @@ class Item extends Model
         self::STATUS_OPEN,
         self::STATUS_PENDING_PICKUP,
         self::STATUS_RESOLVED,
+        self::STATUS_CLOSED,
         self::STATUS_EXPIRED,
     ];
 
@@ -45,7 +46,13 @@ class Item extends Model
         'Elektronik',
         'Dokumen & KTM',
         'Dompet & Tas',
+        'Dompet & kartu',
+        'Earphone & aksesori',
         'Kunci',
+        'Botol & tumbler',
+        'Tas',
+        'Buku & alat tulis',
+        'Payung',
         'Aksesoris',
         'Lainnya',
     ];
@@ -53,11 +60,17 @@ class Item extends Model
     public const LOCATIONS = [
         'Gedung FIK',
         'Lab Komputer FIK',
+        'Lab Komputer',
         'Perpustakaan',
         'Kantin',
+        'Kantin FIK',
         'Masjid',
+        'Masjid kampus',
+        'Musala',
         'Parkiran',
         'Ruang Kelas',
+        'Lapangan',
+        'Taman depan',
         'Lainnya',
     ];
 
@@ -70,13 +83,18 @@ class Item extends Model
         'type',
         'category',
         'location',
+        'location_detail',
         'description',
         'image',
+        'photos',
         'status',
         'event_at',
         'expires_at',
         'verification_question',
         'verification_answer',
+        'contact_type',
+        'contact_value',
+        'pj_confirmed',
     ];
 
     /**
@@ -92,6 +110,8 @@ class Item extends Model
     protected function casts(): array
     {
         return [
+            'photos' => 'array',
+            'pj_confirmed' => 'boolean',
             'event_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
@@ -110,6 +130,29 @@ class Item extends Model
     public function claims(): HasMany
     {
         return $this->hasMany(Claim::class);
+    }
+
+    public function foundResponses(): HasMany
+    {
+        return $this->hasMany(FoundResponse::class);
+    }
+
+    /**
+     * Compatibility accessors for frontend templates using name/occurred_at/image_path.
+     */
+    public function getNameAttribute(): ?string
+    {
+        return $this->title;
+    }
+
+    public function getOccurredAtAttribute(): mixed
+    {
+        return $this->event_at;
+    }
+
+    public function getImagePathAttribute(): ?string
+    {
+        return $this->image;
     }
 
     public function scopeOpen(Builder $query): Builder
@@ -141,9 +184,17 @@ class Item extends Model
     {
         $keyword = trim((string) ($filters['search'] ?? $filters['q'] ?? ''));
         $type = (string) ($filters['type'] ?? '');
-        $category = (string) ($filters['category'] ?? '');
+        if ($type === '' && in_array((string) ($filters['tab'] ?? ''), self::TYPES, true)) {
+            $type = (string) $filters['tab'];
+        }
+        $rawCategory = $filters['category'] ?? '';
+        $categories = is_array($rawCategory)
+            ? array_values(array_filter(array_map('strval', $rawCategory), fn (string $v) => $v !== '' && $v !== 'all'))
+            : (($rawCategory !== '' && $rawCategory !== 'all') ? [(string) $rawCategory] : []);
         $location = (string) ($filters['location'] ?? '');
         $status = (string) ($filters['status'] ?? '');
+        $dateFrom = trim((string) ($filters['date_from'] ?? ''));
+        $dateTo = trim((string) ($filters['date_to'] ?? ''));
 
         return $query
             ->when($keyword !== '', function (Builder $q) use ($keyword) {
@@ -156,8 +207,16 @@ class Item extends Model
                 });
             })
             ->when(in_array($type, self::TYPES, true), fn (Builder $q) => $q->where('type', $type))
-            ->when($category !== '' && $category !== 'all', fn (Builder $q) => $q->where('category', $category))
-            ->when($location !== '' && $location !== 'all', fn (Builder $q) => $q->where('location', $location))
+            ->when($categories !== [], fn (Builder $q) => $q->whereIn('category', $categories))
+            ->when($location !== '' && $location !== 'all', function (Builder $q) use ($location) {
+                if (str_starts_with($location, 'Parkiran')) {
+                    $q->where('location', 'like', 'Parkiran%');
+                } else {
+                    $q->where('location', $location);
+                }
+            })
+            ->when($dateFrom !== '', fn (Builder $q) => $q->whereDate('event_at', '>=', $dateFrom))
+            ->when($dateTo !== '', fn (Builder $q) => $q->whereDate('event_at', '<=', $dateTo))
             ->when(in_array($status, self::STATUSES, true), fn (Builder $q) => $q->where('status', $status));
     }
 
