@@ -1,57 +1,44 @@
-{{-- Dipanggil di items/show: @include('partials.smart-matches', ['matches' => $matches]) --}}
 @if (isset($item) && auth()->id() === $item->user_id && $item->type === \App\Models\Item::TYPE_LOST && isset($matches) && $matches->isNotEmpty())
-    <section class="card" aria-labelledby="judul-smart-match" style="padding: var(--space-6); margin-top: var(--space-6); background: var(--peach-50); box-shadow: var(--shadow-card); font-family: var(--font-ui); color: var(--ink);">
-        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);">
-            <div>
-                <span class="tag tag--olive">Smart Matching · {{ ($matches->first()['source'] ?? 'keyword') === 'ai' ? 'Gemini AI' : 'Kata Kunci' }}</span>
-                <h2 id="judul-smart-match" style="margin-top: var(--space-3); font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.15; color: var(--ink);">
-                    Barang Temuan yang Mirip dengan Laporanmu
-                </h2>
-            </div>
+    <section class="rounded-2xl border-2 border-slate-900 bg-white p-6 mt-6 space-y-4" style="box-shadow: 4px 4px 0 #1E293B;">
+        <div>
+            <h2 class="text-xl font-bold text-slate-900">Rekomendasi barang cocok</h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+                Barang temuan di PJ yang mirip dengan laporanmu. Rekomendasi otomatis dari AI, bukan penentu kepemilikan.
+            </p>
         </div>
 
-        <div class="notice" style="margin-top: var(--space-4);">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 11v5M12 8h.01" />
-            </svg>
-            <p><strong>Rekomendasi otomatis, bukan penentu kepemilikan.</strong> Periksa kecocokan barang di bawah, lalu ajukan klaim dan jawab ciri rahasianya.</p>
-        </div>
-
-        <div style="display: grid; gap: var(--space-3); margin-top: var(--space-4);">
+        <div class="space-y-3">
             @foreach ($matches as $m)
-                @php($band = $m['band'] ?? ($m['score'] >= 70 ? 'Tinggi' : ($m['score'] >= 40 ? 'Sedang' : 'Rendah')))
-                <div class="match {{ $m['score'] < 70 ? 'match--medium' : '' }}" style="margin-top: 0; background: var(--white); justify-content: space-between; flex-wrap: wrap;">
-                    <div style="flex: 1; min-width: 220px;">
-                        <div class="match__head">
-                            <a href="{{ route('items.show', $m['item']) }}" class="match__name" style="text-decoration: underline; text-underline-offset: 3px;">
-                                {{ $m['item']->title }}
-                            </a>
-                            <span class="status {{ $m['score'] >= 70 ? 'status--high' : 'status--medium' }}">
-                                @if ($m['score'] >= 70)
-                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M4 16l6-6 4 4 6-6M15 8h5v5" />
-                                    </svg>
-                                @else
-                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M5 12h14" />
-                                    </svg>
-                                @endif
-                                Kecocokan {{ $band }} ({{ $m['score'] }}%)
-                            </span>
+                @php($isHigh = ($m['score'] ?? 0) >= 70)
+                <div class="rounded-xl border-2 border-slate-900 {{ $isHigh ? 'bg-[#FAF6E8]' : 'bg-white' }} p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div class="space-y-1.5 min-w-[220px] flex-1">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full border border-slate-900 text-[11px] font-semibold {{ $isHigh ? 'bg-[#A8C677]' : 'bg-[#FDEBD6]' }}">
+                            Kecocokan {{ $m['band'] ?? ($isHigh ? 'Tinggi' : 'Sedang') }}
+                        </span>
+                        <h3 class="font-bold text-sm text-slate-900">
+                            <a href="{{ route('items.show', $m['item']) }}" class="hover:underline">{{ $m['item']->title }}</a>
+                        </h3>
+                        <div class="flex flex-wrap gap-1.5">
+                            @foreach (($m['reasons'] ?? []) as $chip)
+                                <span class="px-2 py-0.5 rounded-md bg-white border border-slate-300 text-[11px] text-slate-700">{{ $chip }}</span>
+                            @endforeach
                         </div>
-                        <ul class="match__reasons">
-                            <li class="match__reason">{{ $m['item']->category }}</li>
-                            <li class="match__reason">{{ $m['item']->location }}</li>
-                            @if (! empty($m['reason']))
-                                <li class="match__reason">{{ $m['reason'] }}</li>
-                            @endif
-                        </ul>
+                        <p class="text-xs text-slate-500">
+                            {{ $m['item']->location }} &bull; {{ $m['item']->created_at->translatedFormat('j M Y') }}
+                        </p>
                     </div>
 
-                    <a href="{{ route('items.show', $m['item']) }}" class="claim-btn">
-                        Cek &amp; Ajukan Klaim
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <form method="POST" action="{{ route('matches.dismiss', [$item, $m['item']]) }}">
+                            @csrf
+                            <button type="submit" class="px-3 py-1.5 rounded-full bg-white border border-slate-400 text-xs text-slate-600 hover:border-slate-900 cursor-pointer">
+                                Tidak sesuai
+                            </button>
+                        </form>
+                        <a href="{{ route('items.show', $m['item']) }}" class="px-4 py-2 rounded-full bg-[#C86D2D] text-white border-2 border-slate-900 text-xs font-semibold">
+                            Lihat detail &rarr;
+                        </a>
+                    </div>
                 </div>
             @endforeach
         </div>

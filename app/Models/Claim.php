@@ -2,58 +2,41 @@
 
 namespace App\Models;
 
-use Database\Factories\ClaimFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Claim extends Model
 {
-    /** @use HasFactory<ClaimFactory> */
     use HasFactory;
 
-    public const MAX_ATTEMPTS = 3;
-
     public const STATUS_PENDING = 'pending';
-
     public const STATUS_APPROVED = 'approved';
-
     public const STATUS_REJECTED = 'rejected';
+    public const STATUS_PICKED_UP = 'picked_up';
 
-    public const STATUSES = [
-        self::STATUS_PENDING,
-        self::STATUS_APPROVED,
-        self::STATUS_REJECTED,
-    ];
-
-    protected $table = 'claims';
-
-    protected $primaryKey = 'id';
-
-    public $timestamps = true;
-
-    /**
-     * @var list<string>
-     */
     protected $fillable = [
         'item_id',
         'user_id',
         'claim_code',
         'answer',
         'notes',
+        'contact_type',
+        'contact_value',
         'proof_image',
+        'proof_images',
         'status',
         'rejection_reason',
+        'reviewed_by',
         'reviewed_at',
         'picked_up_at',
+        'picked_up_by',
     ];
 
-    /**
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
+            'proof_images' => 'array',
             'reviewed_at' => 'datetime',
             'picked_up_at' => 'datetime',
         ];
@@ -69,29 +52,63 @@ class Claim extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function isPickedUp(): bool
+    public function reviewer(): BelongsTo
     {
-        return $this->status === self::STATUS_APPROVED && $this->picked_up_at !== null;
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function pickupOfficer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'picked_up_by');
     }
 
     /**
-     * Compare a claimant's submitted answer against the item's secret verification answer.
+     * Mengembalikan daftar seluruh path foto bukti (kompatibel dengan kolom lama proof_image).
      */
-    public static function matchesSecretAnswer(string $submitted, ?string $expected): bool
+    public function getAllProofImagesAttribute(): array
     {
-        $normalizedExpected = self::normalizeText((string) $expected);
-        $normalizedSubmitted = self::normalizeText($submitted);
+        $images = is_array($this->proof_images) ? array_values(array_filter($this->proof_images)) : [];
 
-        if ($normalizedExpected === '' || $normalizedSubmitted === '') {
+        if ($images === [] && ! empty($this->proof_image)) {
+            $images[] = $this->proof_image;
+        }
+
+        return $images;
+    }
+
+    public function isPickedUp(): bool
+    {
+        return $this->status === self::STATUS_PICKED_UP || $this->picked_up_at !== null;
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isApprovedAwaitingPickup(): bool
+    {
+        return $this->status === self::STATUS_APPROVED && $this->picked_up_at === null;
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->status === self::STATUS_REJECTED;
+    }
+
+    public static function generateClaimCode(int $id): string
+    {
+        return 'KLM-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
+    }
+
+    public static function matchesSecretAnswer(?string $submitted, ?string $expected): bool
+    {
+        if (! $submitted || ! $expected) {
             return false;
         }
 
-        return $normalizedSubmitted === $normalizedExpected
-            || str_contains($normalizedSubmitted, $normalizedExpected);
-    }
+        $normalize = static fn (string $v): string => preg_replace('/\s+/', ' ', mb_strtolower(trim($v))) ?? '';
 
-    private static function normalizeText(string $value): string
-    {
-        return preg_replace('/\s+/u', ' ', mb_strtolower(trim($value))) ?? '';
+        return $normalize($submitted) === $normalize($expected);
     }
 }

@@ -8,55 +8,61 @@ use App\Models\User;
 
 class ClaimPolicy
 {
-    public function viewAnyAdmin(User $user): bool
+    public function isVerifier(User $user): bool
     {
-        return $this->isAdmin($user);
+        return in_array(mb_strtolower((string) ($user->role ?? '')), ['admin', 'pj'], true);
+    }
+
+    public function create(User $user, Item $item): bool
+    {
+        if ($user->id === $item->user_id) {
+            return false;
+        }
+
+        if ($item->type !== Item::TYPE_FOUND || $item->status !== Item::STATUS_OPEN) {
+            return false;
+        }
+
+        if (method_exists($item, 'isExpired') && $item->isExpired()) {
+            return false;
+        }
+
+        // Jika sudah ada klaim lain yang disetujui pada barang ini, tutup pengajuan klaim baru
+        $hasApprovedClaim = $item->claims()
+            ->whereIn('status', [Claim::STATUS_APPROVED, Claim::STATUS_PICKED_UP])
+            ->exists();
+
+        if ($hasApprovedClaim) {
+            return false;
+        }
+
+        // Cegah duplikasi jika user masih punya klaim aktif (pending/approved);
+        // Izinkan jika klaim sebelumnya ditolak ("Ajukan klaim lagi")
+        $hasActiveUserClaim = $item->claims()
+            ->where('user_id', $user->id)
+            ->whereIn('status', [Claim::STATUS_PENDING, Claim::STATUS_APPROVED, Claim::STATUS_PICKED_UP])
+            ->exists();
+
+        return ! $hasActiveUserClaim;
     }
 
     public function view(User $user, Claim $claim): bool
     {
-        return $user->id === $claim->user_id
-            || $this->review($user, $claim);
-    }
-
-    /**
-     * Otorisasi verifikasi klaim (Approve / Reject / Pickup).
-     *
-     * SKEMA UTAMA (Aktif): Verifikasi Ganda (Pemilik Postingan Barang Temuan ATAU Admin/PJ).
-     *
-     * RANCANGAN BACKUP (Jika tim tidak sepakat verifikasi ganda, ganti isi return menjadi salah satu):
-     * - Backup A (Hanya Pemilik Postingan):
-     *   return $user->id === $claim->item->user_id;
-     * - Backup B (Hanya Admin / Petugas PJ):
-     *   return $this->isAdmin($user);
-     */
-    public function review(User $user, Claim $claim): bool
-    {
-        return $user->id === $claim->item->user_id
-            || $this->isAdmin($user);
+        return $user->id === $claim->user_id || $this->isVerifier($user);
     }
 
     public function cancel(User $user, Claim $claim): bool
     {
-        return $user->id === $claim->user_id
-            && $claim->status === Claim::STATUS_PENDING;
+        return $user->id === $claim->user_id && $claim->status === Claim::STATUS_PENDING;
     }
 
-    public function pickup(User $user, Claim $claim): bool
+    public function review(User $user, Claim $claim): bool
     {
-        return $this->review($user, $claim)
-            && $claim->status === Claim::STATUS_APPROVED
-            && $claim->picked_up_at === null;
+        return $this->isVerifier($user);
     }
 
-    public function markItemFound(User $user, Item $item): bool
+    public function viewProof(User $user, Claim $claim): bool
     {
-        return $user->id === $item->user_id
-            || $this->isAdmin($user);
-    }
-
-    private function isAdmin(User $user): bool
-    {
-        return ($user->role ?? 'student') === 'admin';
+        return $user->id === $claim->user_id || $this->isVerifier($user);
     }
 }
