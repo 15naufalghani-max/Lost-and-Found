@@ -1,36 +1,73 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ajukan Klaim — {{ $item->title }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-slate-50 min-h-screen p-6 text-slate-800">
-    <div class="max-w-xl mx-auto bg-white rounded-xl border border-slate-200 p-6">
-        <a href="{{ route('items.show', $item) }}" class="text-sm text-emerald-700 hover:underline">&larr; Kembali</a>
-        <h1 class="text-xl font-bold text-slate-900 mt-2">Ajukan Klaim: {{ $item->title }}</h1>
+@extends('layouts.app')
+
+@section('title', 'Ajukan Klaim — ' . $item->title)
+
+@section('content')
+<div class="site-container" style="padding-top: 2rem; padding-bottom: 3rem; max-width: 720px;">
+    <a href="{{ route('items.show', $item) }}" style="font-size: 0.9rem; text-decoration: underline;">&larr; Kembali ke Detail Barang</a>
+
+    @if (session('error'))
+        <div class="notice" style="margin-top: 1rem;">
+            <p>{{ session('error') }}</p>
+        </div>
+    @endif
+
+    <section class="card" style="padding: 1.75rem; margin-top: 1rem;">
+        <span class="tag tag--olive">Verifikasi Kepemilikan</span>
+        <h1 style="font-size: 1.45rem; font-weight: 700; margin-top: 0.5rem;">Ajukan Klaim: {{ $item->title }}</h1>
+        <p class="eyebrow" style="margin-top: 0.25rem;">{{ $item->category }} · {{ $item->location }}</p>
 
         @if ($item->verification_question)
-            <div class="mt-4 rounded-lg bg-sky-50 border border-sky-200 p-3 text-sm text-sky-900">
-                <span class="font-medium">Pertanyaan Verifikasi:</span> {{ $item->verification_question }}
+            <div class="notice" style="margin-top: 1rem;">
+                <p><strong>Pertanyaan Verifikasi dari Penemu:</strong> {{ $item->verification_question }}</p>
+            </div>
+        @else
+            <div class="notice" style="margin-top: 1rem;">
+                <p><strong>Petunjuk Verifikasi:</strong> Sebutkan ciri khusus yang hanya diketahui pemilik sah (misalnya isi di dalam barang, stiker, goresan, wallpaper/lockscreen, atau merek spesifik).</p>
             </div>
         @endif
 
-        <form method="POST" action="{{ route('claims.store', $item) }}" enctype="multipart/form-data" class="mt-4 space-y-4">
+        <form method="POST" action="{{ route('claims.store', $item) }}" enctype="multipart/form-data" style="margin-top: 1.25rem; display: grid; gap: 1rem;">
             @csrf
             <div>
-                <label class="block text-sm font-medium">Jawaban Verifikasi / Ciri Kepemilikan</label>
-                <textarea name="answer" rows="4" required class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">{{ old('answer') }}</textarea>
-                @error('answer') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+                <label for="answer" style="display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 0.35rem;">
+                    Jawaban Verifikasi / Ciri Kepemilikan <span style="color: #b91c1c;">*</span>
+                </label>
+                <textarea id="answer" name="answer" rows="4" required
+                    placeholder="Jelaskan ciri spesifik barang Anda secara rinci..."
+                    style="width: 100%; border: 1.5px solid #1c1917; border-radius: 0.75rem; padding: 0.65rem 0.85rem; font-size: 0.92rem;">{{ old('answer') }}</textarea>
+                @error('answer')
+                    <p style="color: #b91c1c; font-size: 0.82rem; margin-top: 0.25rem;">{{ $message }}</p>
+                @enderror
             </div>
+
             <div>
-                <label class="block text-sm font-medium">Foto Bukti (Opsional)</label>
-                <input type="file" name="proof_image" accept="image/*" class="mt-1 w-full text-sm">
-                @error('proof_image') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+                <label for="notes" style="display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 0.35rem;">
+                    Catatan Tambahan (Opsional)
+                </label>
+                <textarea id="notes" name="notes" rows="2"
+                    placeholder="Contoh: perkiraan jam tertinggal atau informasi tambahan untuk verifikator..."
+                    style="width: 100%; border: 1.5px solid #1c1917; border-radius: 0.75rem; padding: 0.65rem 0.85rem; font-size: 0.92rem;">{{ old('notes') }}</textarea>
+                @error('notes')
+                    <p style="color: #b91c1c; font-size: 0.82rem; margin-top: 0.25rem;">{{ $message }}</p>
+                @enderror
             </div>
-            <button type="submit" class="rounded-lg bg-emerald-600 text-white px-4 py-2 text-sm font-medium">Kirim Klaim</button>
+
+            <div>
+                <label for="proof_image" style="display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 0.35rem;">
+                    Foto Bukti Kepemilikan (Opsional, Privat, Maks. 2 MB)
+                </label>
+                <input id="proof_image" type="file" name="proof_image" accept="image/jpeg,image/png,image/webp" style="font-size: 0.9rem;">
+                @error('proof_image')
+                    <p style="color: #b91c1c; font-size: 0.82rem; margin-top: 0.25rem;">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.25rem;">
+                <button type="submit" class="btn btn--primary">Kirim Pengajuan Klaim</button>
+                <a href="{{ route('items.show', $item) }}" class="btn btn--secondary">Batal</a>
+            </div>
         </form>
-    </div>
-</body>
-</html>
+    </section>
+</div>
+@endsection
