@@ -76,7 +76,6 @@ class AppServiceProvider extends ServiceProvider
                 ],
                 'Akun' => [
                     ['label' => 'Masuk', 'url' => $nav['masuk']],
-                    ['label' => 'Daftar', 'url' => $nav['daftar']],
                 ],
             ];
 

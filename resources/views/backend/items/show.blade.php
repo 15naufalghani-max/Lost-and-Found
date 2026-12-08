@@ -1,16 +1,17 @@
 @extends('layouts.app')
 
-@section('title', $item->name . ' — SEEKLY')
-
-@section('content')
-@vite(['resources/css/items.css', 'resources/js/items.js'])
-
 @php
-    $isFound = ($item->type ?? 'found') === 'found';
+    $itemTitle = $item->title ?? $item->name ?? 'Detail Barang';
+    $itemDate  = $item->event_at ?? $item->occurred_at ?? null;
+    $isFound   = ($item->type ?? 'found') === 'found';
 
-    // Ambil foto barang dari kolom photos (maks 3). Kalau belum ada, coba pakai image_path.
+    // Ambil foto barang dari photos, image, atau image_path agar kompatibel dengan seluruh modul tim.
     $photos = collect($item->photos ?? [])->filter()->values();
-    if ($photos->isEmpty() && ! empty($item->image_path)) { $photos = collect([$item->image_path]); }
+    if ($photos->isEmpty() && ! empty($item->image)) {
+        $photos = collect([$item->image]);
+    } elseif ($photos->isEmpty() && ! empty($item->image_path)) {
+        $photos = collect([$item->image_path]);
+    }
 
     $fmt = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->locale('id')->translatedFormat('j M Y') : '–';
 
@@ -20,24 +21,43 @@
     $expires = $item->expires_at ?? ($item->created_at ? \Illuminate\Support\Carbon::parse($item->created_at)->addDays(30) : null);
 
     $isOwner  = auth()->check() && auth()->id() === ($item->user_id ?? null);
-    $canClaim = $isFound && in_array((string) ($item->status ?? ''), ['open', 'active', 'available', ''], true);
 
     // Cek dulu apakah route-nya sudah tersedia supaya halaman tetap bisa dibuka.
     $has      = fn (string $name) => \Illuminate\Support\Facades\Route::has($name);
-    $claimUrl = $has('claims.create') ? route('claims.create', $item) : null;
     $closeUrl = $has('items.close') ? route('items.close', $item) : null;
+
+    if (auth()->check()) {
+        $item->loadMissing(['claims.user']);
+    }
 @endphp
+
+@section('title', $itemTitle . ' — SEEKLY')
+
+@section('content')
+@vite(['resources/css/items.css', 'resources/js/items.js'])
 
 <div class="it-page">
     <main class="it-container it-main">
         <a class="it-back" href="{{ route('items.index', ['tab' => $isFound ? 'found' : 'lost']) }}">← Kembali ke Katalog</a>
+
+        @if (session('status'))
+            <div class="notice" style="margin-bottom: 1rem;">
+                <p>{{ session('status') }}</p>
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="notice" style="margin-bottom: 1rem; border-color: var(--error); background: #fef2f2; color: #991b1b;">
+                <p>{{ session('error') }}</p>
+            </div>
+        @endif
 
         <div class="it-detail">
             {{-- Bagian foto utama dan foto-foto lainnya. --}}
             <section class="it-gallery" aria-label="Foto barang">
                 <div class="it-gallery__main it-card__thumb it-card__thumb--{{ $isFound ? 'found' : 'lost' }}">
                     @if ($photos->isNotEmpty())
-                        <img src="{{ asset('storage/' . $photos->first()) }}" alt="Foto {{ $item->name }}" data-gallery-main>
+                        <img src="{{ asset('storage/' . $photos->first()) }}" alt="Foto {{ $itemTitle }}" data-gallery-main>
                     @else
                         <span class="it-sticker it-sticker--xl">@include('items.partials.icon', ['category' => $item->category, 'class' => 'it-icon it-icon--xl'])</span>
                         <span class="it-card__nophoto">Tanpa foto</span>
@@ -66,7 +86,7 @@
                     @include('items.partials.status-badge', ['item' => $item])
                 </div>
 
-                <h1 class="it-title it-title--sm">{{ $item->name }}</h1>
+                <h1 class="it-title it-title--sm">{{ $itemTitle }}</h1>
 
                 <div class="it-infocards">
                     <div class="it-infocard">
@@ -75,7 +95,7 @@
                     </div>
                     <div class="it-infocard">
                         <p class="it-eyebrow">{{ $isFound ? 'Tanggal ditemukan' : 'Tanggal hilang' }}</p>
-                        <p class="it-infocard__value">@include('items.partials.icon', ['name' => 'calendar', 'class' => 'it-icon it-icon--sm']) {{ $fmt($item->occurred_at) }}</p>
+                        <p class="it-infocard__value">@include('items.partials.icon', ['name' => 'calendar', 'class' => 'it-icon it-icon--sm']) {{ $fmt($itemDate) }}</p>
                     </div>
                     <div class="it-infocard it-infocard--wide">
                         <p class="it-eyebrow">{{ $isFound ? 'Lokasi ditemukan' : 'Lokasi terakhir' }}</p>
@@ -123,19 +143,17 @@
                         </details>
                     </section>
                 @elseif ($isFound)
-                    {{-- Kalau barangnya temuan, pengguna bisa ajukan klaim. --}}
-                    <section class="it-claim">
-                        <h2 class="it-claim__title">Ini barangmu?</h2>
-                        <p>Ajukan klaim dengan menjawab pertanyaan verifikasi dan melampirkan bukti kepemilikan. Admin memeriksa klaimmu, lalu kamu mengambil barangnya di PJ.</p>
-                        @if ($canClaim)
-                            @if ($claimUrl)
-                                <a class="it-btn it-btn--primary" href="{{ $claimUrl }}">Ajukan Klaim</a>
-                            @else
-                                <button class="it-btn it-btn--primary" type="button" disabled>Ajukan Klaim</button>
-                            @endif
-                        @endif
-                        @include('items.partials.pj-box', ['title' => 'Barang disimpan di PJ'])
-                    </section>
+                    {{-- Kalau barangnya temuan, tampilkan aksi klaim dinamis (ajukan / status / batalkan / kode klaim). --}}
+                    @auth
+                        @include('partials.claim-action', ['item' => $item])
+                    @else
+                        <section class="it-claim">
+                            <h2 class="it-claim__title">Ini barangmu?</h2>
+                            <p>Masuk dengan akun UPNVJ untuk menjawab pertanyaan verifikasi dan melampirkan bukti kepemilikan.</p>
+                            <a class="it-btn it-btn--primary" href="{{ route('login') }}">Masuk untuk Ajukan Klaim</a>
+                            @include('items.partials.pj-box', ['title' => 'Barang disimpan di PJ'])
+                        </section>
+                    @endauth
                     <p class="it-fineprint">Nama dan kontak pelapor tidak ditampilkan.</p>
                 @else
                     {{-- Kalau barangnya hilang, pengguna lain bisa ngasih tahu jika nemuin. --}}
@@ -143,7 +161,6 @@
                         <h2 class="it-claim__title">Kamu menemukan barang ini?</h2>
                         <p>Kirim info secara privat ke pembuat pengumuman, lalu titipkan barangnya ke PJ. Info ini tidak tampil sebagai komentar publik.</p>
                         <div class="it-detail__actions">
-                            {{-- Tombol "Found" part Tracy. Kalau partial-nya udah ada, otomatis dipakai. --}}
                             @if (view()->exists('partials.found-button'))
                                 @include('partials.found-button', ['item' => $item])
                             @else
@@ -158,6 +175,11 @@
                 @endif
             </article>
         </div>
+
+        {{-- Panel Verifikasi Klaim Masuk (tampil untuk pemilik laporan temuan atau Admin/PJ) --}}
+        @if ($isFound)
+            @include('partials.claim-review', ['item' => $item])
+        @endif
 
         {{-- Bagian komentar part Tracy. Tampilkan kalau komponennya sudah tersedia. --}}
         <section class="it-comments" id="komentar">
