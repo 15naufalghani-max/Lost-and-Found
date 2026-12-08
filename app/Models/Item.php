@@ -187,11 +187,12 @@ class Item extends Model
         if ($type === '' && in_array((string) ($filters['tab'] ?? ''), self::TYPES, true)) {
             $type = (string) $filters['tab'];
         }
-        $rawCategory = $filters['category'] ?? '';
-        $categories = is_array($rawCategory)
-            ? array_values(array_filter(array_map('strval', $rawCategory), fn (string $v) => $v !== '' && $v !== 'all'))
-            : (($rawCategory !== '' && $rawCategory !== 'all') ? [(string) $rawCategory] : []);
-        $location = (string) ($filters['location'] ?? '');
+        $rawCategories = $filters['category'] ?? [];
+        $categories = array_values(array_filter(
+            is_array($rawCategories) ? $rawCategories : [$rawCategories],
+            fn ($value) => is_string($value) && trim($value) !== '' && trim($value) !== 'all'
+        ));
+        $location = trim((string) ($filters['location'] ?? ''));
         $status = (string) ($filters['status'] ?? '');
         $dateFrom = trim((string) ($filters['date_from'] ?? ''));
         $dateTo = trim((string) ($filters['date_to'] ?? ''));
@@ -203,6 +204,7 @@ class Item extends Model
                     $sub->where('title', 'like', $like)
                         ->orWhere('description', 'like', $like)
                         ->orWhere('location', 'like', $like)
+                        ->orWhere('location_detail', 'like', $like)
                         ->orWhere('category', 'like', $like);
                 });
             })
@@ -215,8 +217,8 @@ class Item extends Model
                     $q->where('location', $location);
                 }
             })
-            ->when($dateFrom !== '', fn (Builder $q) => $q->whereDate('event_at', '>=', $dateFrom))
-            ->when($dateTo !== '', fn (Builder $q) => $q->whereDate('event_at', '<=', $dateTo))
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) === 1, fn (Builder $q) => $q->whereDate('event_at', '>=', $dateFrom))
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) === 1, fn (Builder $q) => $q->whereDate('event_at', '<=', $dateTo))
             ->when(in_array($status, self::STATUSES, true), fn (Builder $q) => $q->where('status', $status));
     }
 

@@ -40,7 +40,6 @@ class ItemController extends Controller
             'found' => Item::query()->filter(array_merge($countFilters, ['type' => Item::TYPE_FOUND]))->count(),
             'lost' => Item::query()->filter(array_merge($countFilters, ['type' => Item::TYPE_LOST]))->count(),
         ];
-
         return $this->renderView('items.index', 'backend.items.index', [
             'items' => $items,
             'filters' => $filters,
@@ -70,18 +69,20 @@ class ItemController extends Controller
     public function store(StoreItemRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        unset($data['photos']);
+
         $data['user_id'] = $request->user()->id;
         $data['status'] = Item::STATUS_OPEN;
         $data['event_at'] = $data['event_at'] ?? now();
         $data['expires_at'] = $data['expires_at'] ?? now()->addDays(30);
 
         if ($request->hasFile('photos')) {
-            $paths = [];
+            $storedPhotos = [];
             foreach ($request->file('photos') as $file) {
-                $paths[] = $file->store('items', 'public');
+                $storedPhotos[] = $file->store('items', 'public');
             }
-            $data['photos'] = $paths;
-            $data['image'] = $paths[0] ?? null;
+            $data['photos'] = $storedPhotos;
+            $data['image'] = $storedPhotos[0] ?? null;
         } elseif ($request->hasFile('image')) {
             $path = $request->file('image')->store('items', 'public');
             $data['image'] = $path;
@@ -153,21 +154,18 @@ class ItemController extends Controller
     public function update(UpdateItemRequest $request, Item $item): RedirectResponse
     {
         $data = $request->validated();
+        unset($data['photos']);
 
         if ($request->hasFile('photos')) {
-            foreach (collect($item->photos ?? [])->push($item->image)->filter()->unique() as $oldPath) {
-                Storage::disk('public')->delete($oldPath);
-            }
-            $paths = [];
+            $this->deleteItemImages($item);
+            $storedPhotos = [];
             foreach ($request->file('photos') as $file) {
-                $paths[] = $file->store('items', 'public');
+                $storedPhotos[] = $file->store('items', 'public');
             }
-            $data['photos'] = $paths;
-            $data['image'] = $paths[0] ?? null;
+            $data['photos'] = $storedPhotos;
+            $data['image'] = $storedPhotos[0] ?? null;
         } elseif ($request->hasFile('image')) {
-            if ($item->image) {
-                Storage::disk('public')->delete($item->image);
-            }
+            $this->deleteItemImages($item);
             $path = $request->file('image')->store('items', 'public');
             $data['image'] = $path;
             $data['photos'] = [$path];
@@ -186,14 +184,29 @@ class ItemController extends Controller
     {
         abort_if($item->user_id !== $request->user()->id, 403);
 
-        foreach (collect($item->photos ?? [])->push($item->image)->filter()->unique() as $oldPath) {
-            Storage::disk('public')->delete($oldPath);
-        }
+        $this->deleteItemImages($item);
 
         $item->delete();
 
         return redirect()->route('items.index')
             ->with('status', 'Laporan barang berhasil dihapus.');
+    }
+
+    /**
+     * Delete all stored public images associated with an item.
+     */
+    private function deleteItemImages(Item $item): void
+    {
+        $paths = collect($item->photos ?? [])
+            ->push($item->image)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($paths !== []) {
+            Storage::disk('public')->delete($paths);
+        }
     }
 
     /**

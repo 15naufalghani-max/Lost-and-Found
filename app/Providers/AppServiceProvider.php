@@ -17,10 +17,6 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Data navigasi untuk navbar dan footer (milik Kenzia).
-        // Hanya memakai route dari kontrak: home, items.index, items.create, summary.index,
-        // profile.index, login, register, logout.
-        // Route yang belum ada bernilai null: link tetap tampil, tetapi belum bisa diklik.
         View::composer([
             'layouts.navbar-tamu',
             'layouts.navbar-app',
@@ -28,25 +24,26 @@ class AppServiceProvider extends ServiceProvider
             'layouts.footer-app',
         ], function ($view) {
             $rute = fn (string $nama, array $parameter = []) => Route::has($nama) ? route($nama, $parameter) : null;
+
             $home = $rute('home') ?? url('/');
-            $section = rtrim($home, '/').'/#'; // contoh: http://.../#cara-kerja
+            $section = rtrim($home, '/').'/#';
+            $user = auth()->user();
 
             $nav = [
                 'home' => $home,
                 'katalog' => $rute('items.index'),
                 'lapor_kehilangan' => $rute('items.create', ['type' => 'lost']),
                 'lapor_temuan' => $rute('items.create', ['type' => 'found']),
-                'laporan_saya' => $rute('summary.index'), // TODO: route summary.index belum dibuat.
+                'laporan_saya' => $rute('profile.index') ? $rute('profile.index').'#laporan-saya' : null,
                 'profil' => $rute('profile.index'),
+                'panel_verifikasi' => $rute('admin.claims.index'),
                 'masuk' => $rute('login'),
                 'daftar' => $rute('register'),
                 'keluar' => $rute('logout'),
-                // Belum ada di kontrak route, jadi belum bisa diklik.
                 'notifikasi' => null,
                 'pengaturan' => null,
             ];
 
-            // Landing page: link menuju section di halaman yang sama.
             $menuTamu = [
                 ['label' => 'Cara Kerja', 'url' => $section.'cara-kerja'],
                 ['label' => 'Katalog', 'url' => $section.'kategori'],
@@ -55,12 +52,14 @@ class AppServiceProvider extends ServiceProvider
                 ['label' => 'Layanan PJ', 'url' => $section.'layanan-pj'],
             ];
 
-            // Setelah login.
             $menuApp = [
                 ['label' => 'Beranda', 'url' => $nav['home'], 'aktif' => request()->routeIs('home')],
                 ['label' => 'Katalog', 'url' => $nav['katalog'], 'aktif' => request()->routeIs('items.index')],
-                ['label' => 'Laporan Saya', 'url' => $nav['laporan_saya'], 'aktif' => request()->routeIs('summary.*')],
+                ['label' => 'Laporan Saya', 'url' => $nav['laporan_saya'], 'aktif' => request()->routeIs('profile.*')],
             ];
+            if (in_array(mb_strtolower((string) ($user?->role ?? '')), ['admin', 'pj'], true)) {
+                $menuApp[] = ['label' => 'Panel Verifikasi', 'url' => $nav['panel_verifikasi'], 'aktif' => request()->routeIs('admin.claims.*')];
+            }
 
             $footerTamu = [
                 'Jelajahi' => [
@@ -71,7 +70,6 @@ class AppServiceProvider extends ServiceProvider
                 ],
                 'Akun' => [
                     ['label' => 'Masuk', 'url' => $nav['masuk']],
-                    ['label' => 'Daftar', 'url' => $nav['daftar']],
                 ],
             ];
 

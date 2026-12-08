@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateProfileRequest;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -31,5 +35,35 @@ class ProfileController extends Controller
             'items' => $items,
             'claims' => $claims,
         ]);
+    }
+
+    /**
+     * Update the authenticated user's profile and contact information.
+     */
+    public function update(UpdateProfileRequest $request): RedirectResponse|JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+
+        if ($request->hasFile('avatar')) {
+            if ($user->avatar) {
+                Storage::disk('public')->delete($user->avatar);
+            }
+            $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
+        } else {
+            unset($data['avatar']);
+        }
+
+        $user->update($data);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => 'Profil berhasil diperbarui.',
+                'user' => $user->fresh(),
+            ]);
+        }
+
+        return redirect()->route('profile.index')
+            ->with('status', 'Profil berhasil diperbarui.');
     }
 }
