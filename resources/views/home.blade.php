@@ -357,4 +357,5 @@
                 @if ($urlDaftar) href="{{ $urlDaftar }}" @else role="link" aria-disabled="true" title="Segera hadir" @endif>Mulai</a>
         </div>
     </section>
+    @endauth
 @endsection

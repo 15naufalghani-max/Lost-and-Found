@@ -1,5 +1,6 @@
 {{--
-    Kumpulan gambar SVG untuk landing page. Tidak tampil langsung.
+    Kumpulan gambar SVG dan ikon. Sudah dipanggil sekali di layouts/app.blade.php,
+    jadi halaman lain tidak perlu @include file ini lagi. Tidak tampil langsung.
     Cara pakai: <svg class="art" viewBox="0 0 120 120"><use href="#art-kunci" /></svg>
     Warna diatur lewat class .art-* di resources/css/app.css
 --}}
@@ -139,6 +140,31 @@
         </symbol>
         <symbol id="icon-plus" viewBox="0 0 24 24">
             <path d="M12 3v18M3 12h18" />
+        </symbol>
+        <symbol id="icon-logo" viewBox="0 0 24 24">
+            <circle cx="10" cy="10" r="6.500" />
+            <path d="M15 15l6 6M7.500 10h5" />
+        </symbol>
+        <symbol id="icon-lonceng" viewBox="0 0 24 24">
+            <path d="M7 9.500a5 5 0 0 1 10 0c0 5.800 2.500 7.500 2.500 7.500h-15S7 15.300 7 9.500z" />
+            <path d="M10.600 20.500a1.600 1.600 0 0 0 2.800 0" />
+        </symbol>
+        <symbol id="icon-panah-bawah" viewBox="0 0 24 24">
+            <path d="M6 9l6 6 6-6" />
+        </symbol>
+        <symbol id="icon-panah-kanan" viewBox="0 0 24 24">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+        </symbol>
+        <symbol id="icon-profil" viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
+        </symbol>
+        <symbol id="icon-pengaturan" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100L7 17M17 7l2.100-2.100" />
+        </symbol>
+        <symbol id="icon-keluar" viewBox="0 0 24 24">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
         </symbol>
     </defs>
 </svg>
