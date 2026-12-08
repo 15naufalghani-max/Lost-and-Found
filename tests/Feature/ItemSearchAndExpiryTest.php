@@ -90,7 +90,7 @@ class ItemSearchAndExpiryTest extends TestCase
             'description' => 'Payung tertinggal di parkiran motor.',
         ]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($lost->user)
             ->get(route('items.show', $lost))
             ->assertOk()
             ->assertSee($matchingFound->title)

@@ -20,7 +20,7 @@
             Ajukan Klaim Barang
         </h1>
         <p class="section-text" style="margin-top: 0.25rem; font-size: 0.92rem;">
-            Jawab pertanyaan verifikasi dan lampirkan bukti kepemilikan agar pemilik laporan atau Admin/PJ dapat memverifikasinya.
+            Jawab pertanyaan verifikasi dan lampirkan bukti kepemilikan agar pemilik laporan atau verifikator dapat memverifikasinya.
         </p>
     </div>
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
+use App\Models\FoundResponse;
 use App\Models\Item;
 use App\Services\SmartMatchService;
 use Illuminate\Http\RedirectResponse;
@@ -24,21 +25,21 @@ class ItemController extends Controller
             'search', 'q', 'type', 'tab', 'category', 'location', 'status', 'date_from', 'date_to',
         ]);
 
+        $requestedType = (string) ($filters['type'] ?? $filters['tab'] ?? '');
+        $tab = in_array($requestedType, Item::TYPES, true) ? $requestedType : 'all';
+
         $items = Item::with('user')
             ->filter($filters)
             ->latest()
             ->paginate(12)
             ->withQueryString();
 
+        $countFilters = array_diff_key($filters, ['type' => true, 'tab' => true]);
         $counts = [
-            'found' => Item::found()->count(),
-            'lost' => Item::lost()->count(),
+            'all' => Item::query()->filter($countFilters)->count(),
+            'found' => Item::query()->filter(array_merge($countFilters, ['type' => Item::TYPE_FOUND]))->count(),
+            'lost' => Item::query()->filter(array_merge($countFilters, ['type' => Item::TYPE_LOST]))->count(),
         ];
-
-        $tab = ($filters['tab'] ?? $filters['type'] ?? null) === Item::TYPE_LOST
-            ? Item::TYPE_LOST
-            : Item::TYPE_FOUND;
-
         return $this->renderView('items.index', 'backend.items.index', [
             'items' => $items,
             'filters' => $filters,
@@ -99,21 +100,36 @@ class ItemController extends Controller
      */
     public function show(Item $item, SmartMatchService $smartMatch): View
     {
-        if ($item->status === Item::STATUS_OPEN && $item->isExpired()) {
-            $item->update(['status' => Item::STATUS_EXPIRED]);
-        }
-
+        $isOwner = auth()->check() && auth()->id() === $item->user_id;
         $item->load([
             'user',
             'comments' => fn ($q) => $q->with('user')->latest(),
-            'claims' => fn ($q) => $q->with('user')->latest(),
+            'claims' => function ($q) use ($isOwner) {
+                if ($isOwner) {
+                    $q->with('user')->latest();
+                } elseif (auth()->check()) {
+                    $q->where('user_id', auth()->id())->latest();
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            },
         ]);
+
+        $foundResponses = collect();
+        if (auth()->check() && (auth()->id() === $item->user_id || auth()->user()->isStaffVerifier())) {
+            $foundResponses = $item->foundResponses()
+                ->with('user')
+                ->where('status', '!=', FoundResponse::STATUS_DISMISSED)
+                ->latest()
+                ->get();
+        }
 
         $matches = auth()->check() ? $smartMatch->matchesFor($item) : collect();
 
         return $this->renderView('items.show', 'backend.items.show', [
             'item' => $item,
             'matches' => $matches,
+            'foundResponses' => $foundResponses,
         ]);
     }
 
@@ -192,7 +208,7 @@ class ItemController extends Controller
             Storage::disk('public')->delete($paths);
         }
     }
-    
+
     /**
      * Render frontend Blade view when available, otherwise use backend fallback view.
      *

@@ -68,7 +68,7 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Petugas PJ Gedung Ki Hadjar',
                 'nim' => null,
-                'email' => 'pj.fik@dosen.upnvj.ac.id',
+                'email' => 'pj@dosen.upnvj.ac.id',
                 'role' => 'pj',
                 'program_studi' => 'Fakultas Ilmu Komputer',
             ],

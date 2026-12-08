@@ -32,10 +32,6 @@ class SmartMatchService
             return collect();
         }
 
-        if (auth()->check() && auth()->id() !== $lost->user_id) {
-            return collect();
-        }
-
         $candidates = $this->candidates($lost);
         if ($candidates->isEmpty()) {
             return collect();
@@ -96,7 +92,6 @@ class SmartMatchService
             ->found()
             ->open()
             ->where('id', '!=', $lost->id)
-            ->where('user_id', '!=', $lost->user_id)
             ->when($dismissedIds !== [], fn ($q) => $q->whereNotIn('id', $dismissedIds))
             ->whereDoesntHave('claims', fn ($q) => $q->whereIn('status', [Claim::STATUS_APPROVED, Claim::STATUS_PICKED_UP]))
             ->where(function ($q) {

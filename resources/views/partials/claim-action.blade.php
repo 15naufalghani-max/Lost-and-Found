@@ -2,7 +2,9 @@
 @auth
     @if (auth()->id() !== $item->user_id && $item->type === \App\Models\Item::TYPE_FOUND)
         @php
-            $mine = $item->claims->where('user_id', auth()->id())->sortByDesc('id')->first();
+            $userClaims = $item->claims->where('user_id', auth()->id());
+            $mine = $userClaims->sortByDesc('id')->first();
+            $attemptsExhausted = $userClaims->count() >= \App\Models\Claim::MAX_ATTEMPTS;
             $approvedOther = $item->claims
                 ->where('user_id', '!=', auth()->id())
                 ->whereIn('status', [\App\Models\Claim::STATUS_APPROVED, \App\Models\Claim::STATUS_PICKED_UP])
@@ -14,7 +16,7 @@
                 <h3 class="font-bold text-base">Kamu sudah mengajukan klaim</h3>
                 <span class="status status--open">Menunggu verifikasi</span>
                 <p class="text-xs" style="color: var(--text-soft);">
-                    Diajukan {{ $mine->created_at->translatedFormat('j M Y') }}. Pemilik laporan atau Admin/PJ akan segera memeriksa klaimmu.
+                    Diajukan {{ $mine->created_at->translatedFormat('j M Y') }}. Pemilik laporan akan segera memeriksa klaimmu.
                 </p>
                 <div class="flex flex-wrap items-center gap-2.5 pt-1">
                     <a href="{{ route('claims.show', $mine) }}" class="btn btn--primary btn--small">
@@ -24,7 +26,7 @@
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn--plain btn--small cursor-pointer">
-                            Batalkan
+                            Batalkan klaim
                         </button>
                     </form>
                 </div>
@@ -44,6 +46,11 @@
                 </h3>
                 <p class="text-xs" style="color: var(--text-soft);">
                     Barang ini sudah tidak menerima pengajuan klaim baru.
+                </p>
+            @elseif ($attemptsExhausted)
+                <h3 class="font-bold text-base">Batas pengajuan klaim tercapai</h3>
+                <p class="text-xs" style="color: var(--text-soft);">
+                    Kamu sudah mencapai batas maksimal {{ \App\Models\Claim::MAX_ATTEMPTS }} kali pengajuan klaim untuk barang ini.
                 </p>
             @else
                 <h3 class="font-bold text-base">Ini barangmu?</h3>

@@ -38,6 +38,7 @@ class Item extends Model
         self::STATUS_OPEN,
         self::STATUS_PENDING_PICKUP,
         self::STATUS_RESOLVED,
+        self::STATUS_CLOSED,
         self::STATUS_EXPIRED,
     ];
 
@@ -45,7 +46,13 @@ class Item extends Model
         'Elektronik',
         'Dokumen & KTM',
         'Dompet & Tas',
+        'Dompet & kartu',
+        'Earphone & aksesori',
         'Kunci',
+        'Botol & tumbler',
+        'Tas',
+        'Buku & alat tulis',
+        'Payung',
         'Aksesoris',
         'Lainnya',
     ];
@@ -53,11 +60,17 @@ class Item extends Model
     public const LOCATIONS = [
         'Gedung FIK',
         'Lab Komputer FIK',
+        'Lab Komputer',
         'Perpustakaan',
         'Kantin',
+        'Kantin FIK',
         'Masjid',
+        'Masjid kampus',
+        'Musala',
         'Parkiran',
         'Ruang Kelas',
+        'Lapangan',
+        'Taman depan',
         'Lainnya',
     ];
 
@@ -72,8 +85,6 @@ class Item extends Model
         'location',
         'location_detail',
         'description',
-        'contact_type',
-        'contact_value',
         'image',
         'photos',
         'status',
@@ -81,6 +92,9 @@ class Item extends Model
         'expires_at',
         'verification_question',
         'verification_answer',
+        'contact_type',
+        'contact_value',
+        'pj_confirmed',
     ];
 
     /**
@@ -97,24 +111,10 @@ class Item extends Model
     {
         return [
             'photos' => 'array',
+            'pj_confirmed' => 'boolean',
             'event_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
-    }
-
-    public function getNameAttribute(): ?string
-    {
-        return $this->attributes['title'] ?? null;
-    }
-
-    public function getOccurredAtAttribute(): mixed
-    {
-        return $this->event_at;
-    }
-
-    public function getImagePathAttribute(): ?string
-    {
-        return $this->attributes['image'] ?? null;
     }
 
     public function user(): BelongsTo
@@ -130,6 +130,29 @@ class Item extends Model
     public function claims(): HasMany
     {
         return $this->hasMany(Claim::class);
+    }
+
+    public function foundResponses(): HasMany
+    {
+        return $this->hasMany(FoundResponse::class);
+    }
+
+    /**
+     * Compatibility accessors for frontend templates using name/occurred_at/image_path.
+     */
+    public function getNameAttribute(): ?string
+    {
+        return $this->title;
+    }
+
+    public function getOccurredAtAttribute(): mixed
+    {
+        return $this->event_at;
+    }
+
+    public function getImagePathAttribute(): ?string
+    {
+        return $this->image;
     }
 
     public function scopeOpen(Builder $query): Builder
@@ -160,7 +183,10 @@ class Item extends Model
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         $keyword = trim((string) ($filters['search'] ?? $filters['q'] ?? ''));
-        $type = (string) ($filters['type'] ?? $filters['tab'] ?? '');
+        $type = (string) ($filters['type'] ?? '');
+        if ($type === '' && in_array((string) ($filters['tab'] ?? ''), self::TYPES, true)) {
+            $type = (string) $filters['tab'];
+        }
         $rawCategories = $filters['category'] ?? [];
         $categories = array_values(array_filter(
             is_array($rawCategories) ? $rawCategories : [$rawCategories],
@@ -184,10 +210,16 @@ class Item extends Model
             })
             ->when(in_array($type, self::TYPES, true), fn (Builder $q) => $q->where('type', $type))
             ->when($categories !== [], fn (Builder $q) => $q->whereIn('category', $categories))
-            ->when($location !== '' && $location !== 'all', fn (Builder $q) => $q->where('location', $location))
-            ->when(in_array($status, self::STATUSES, true), fn (Builder $q) => $q->where('status', $status))
+            ->when($location !== '' && $location !== 'all', function (Builder $q) use ($location) {
+                if (str_starts_with($location, 'Parkiran')) {
+                    $q->where('location', 'like', 'Parkiran%');
+                } else {
+                    $q->where('location', $location);
+                }
+            })
             ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) === 1, fn (Builder $q) => $q->whereDate('event_at', '>=', $dateFrom))
-            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) === 1, fn (Builder $q) => $q->whereDate('event_at', '<=', $dateTo));
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) === 1, fn (Builder $q) => $q->whereDate('event_at', '<=', $dateTo))
+            ->when(in_array($status, self::STATUSES, true), fn (Builder $q) => $q->where('status', $status));
     }
 
     public static function expireOverdue(): int

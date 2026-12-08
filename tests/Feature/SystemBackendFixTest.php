@@ -91,29 +91,21 @@ class SystemBackendFixTest extends TestCase
         $this->assertSame([$elektronik->id], $recentIds);
     }
 
-    public function test_owner_and_admin_can_mark_item_found_via_item_policy(): void
+    public function test_only_owner_can_mark_item_found(): void
     {
         $owner = User::factory()->create();
         $stranger = User::factory()->create();
-        $admin = User::factory()->create();
-        $admin->forceFill(['role' => 'admin'])->save();
 
-        $item1 = Item::factory()->for($owner)->lost()->create();
-        $item2 = Item::factory()->for($owner)->lost()->create();
+        $item = Item::factory()->for($owner)->lost()->create();
 
         $this->actingAs($stranger)
-            ->post(route('items.found', $item1))
+            ->post(route('items.found', $item))
             ->assertForbidden();
 
         $this->actingAs($owner)
-            ->post(route('items.found', $item1))
+            ->post(route('items.found', $item))
             ->assertRedirect();
-        $this->assertSame(Item::STATUS_RESOLVED, $item1->fresh()->status);
-
-        $this->actingAs($admin)
-            ->post(route('items.found', $item2))
-            ->assertRedirect();
-        $this->assertSame(Item::STATUS_RESOLVED, $item2->fresh()->status);
+        $this->assertSame(Item::STATUS_RESOLVED, $item->fresh()->status);
     }
 
     public function test_verified_user_can_update_profile_and_avatar(): void

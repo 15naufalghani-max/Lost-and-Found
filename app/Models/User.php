@@ -71,6 +71,17 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Claim::class);
     }
+
+    public function foundResponses(): HasMany
+    {
+        return $this->hasMany(FoundResponse::class);
+    }
+
+    public function isStaffVerifier(): bool
+    {
+        return in_array(mb_strtolower((string) ($this->role ?? '')), ['admin', 'pj'], true);
+    }
+
     public function claimedItems(): BelongsToMany
     {
         return $this->belongsToMany(Item::class, 'claims')
