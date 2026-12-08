@@ -1,0 +1,160 @@
+/* ==========================================================================
+   UNGGAH FOTO (Figma: "08 — Form Lapor" bagian 3 dan "09 — Klaim" bagian 2)
+   Dipakai di form lapor barang dan form klaim.
+   Kotak "Tambah foto" 140 x 105, garis putus-putus, lalu foto yang dipilih
+   tampil sebagai kotak dengan ukuran yang sama di sebelahnya.
+   ========================================================================== */
+
+.unggah-foto {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.unggah-foto__daftar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Kotak foto yang sudah dipilih atau sudah tersimpan */
+.unggah-foto__item {
+    position: relative;
+    width: 140px;
+    height: 105px;
+    overflow: hidden;
+    border: var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--beige-200);
+}
+
+.unggah-foto__item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.unggah-foto__nama {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    padding: 2px var(--space-2);
+    background: rgba(30, 41, 59, 0.72);
+    color: var(--white);
+    font-size: var(--text-caption);
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.unggah-foto__hapus {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.unggah-foto__hapus:hover {
+    background: var(--beige-200);
+}
+
+.unggah-foto__hapus:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* Kotak "Tambah foto". Input file asli menutupi seluruh kotak tapi tidak terlihat. */
+.unggah-foto__tambah {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 6px;
+    width: 140px;
+    height: 105px;
+    border: 1.5px dashed var(--slate-400);
+    border-radius: var(--radius-md);
+    background: var(--beige-100);
+    color: var(--ink);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.unggah-foto__tambah:hover {
+    border-color: var(--ink);
+    background: var(--white);
+}
+
+.unggah-foto__tambah:focus-within {
+    outline: var(--focus-ring);
+    outline-offset: 3px;
+}
+
+.unggah-foto__tambah .icon {
+    width: 20px;
+    height: 20px;
+}
+
+.unggah-foto__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.unggah-foto__tambah[hidden] {
+    display: none;
+}
+
+.unggah-foto.is-invalid .unggah-foto__tambah {
+    border-color: var(--error);
+    background: #fef2f2;
+}
+
+.unggah-foto__info {
+    color: var(--text-muted);
+    font-size: var(--text-caption);
+    line-height: 1.5;
+}
+
+.unggah-foto__galat {
+    color: #b91c1c;
+    font-size: var(--text-caption);
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.unggah-foto__galat:empty {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .unggah-foto__item,
+    .unggah-foto__tambah {
+        width: calc(50% - var(--space-2));
+        min-width: 130px;
+    }
+}

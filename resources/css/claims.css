@@ -740,3 +740,98 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ---------- Form Klaim bagian 3: kontak (Figma "Form Klaim — Desktop 1366") ---------- */
+/* Tombol pilihan WhatsApp / ID LINE di kiri, kolom nomor di kanan. */
+.klaim-kontak {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--space-3);
+}
+
+.klaim-kontak .klaim-field__input {
+    flex: 1 1 220px;
+    min-height: 44px;
+    resize: none;
+}
+
+.klaim-segmen {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+    padding: 3px;
+    border: var(--border-default);
+    border-radius: 12px;
+    background: var(--white);
+}
+
+/* Radio asli disembunyikan, label yang terlihat jadi tombolnya. */
+.klaim-segmen input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.klaim-segmen label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    border-radius: 9px;
+    font-size: var(--text-caption);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.klaim-segmen input:checked + label {
+    background: var(--ink);
+    color: var(--white);
+}
+
+.klaim-segmen input:focus-visible + label {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* Kolom satu baris (bukan textarea) */
+input.klaim-field__input {
+    min-height: 44px;
+}
+
+.klaim-kartu > .klaim-notif {
+    margin-top: 0;
+}
+
+@media (max-width: 640px) {
+    /* Nomor tetap di samping judul, chip Privat turun di bawah judul. */
+    .klaim-bagian__judul {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: var(--space-3);
+        row-gap: var(--space-2);
+        font-size: 18px;
+    }
+
+    .klaim-bagian__judul .klaim-privat {
+        grid-column: 2;
+        justify-self: start;
+    }
+
+    .klaim-segmen {
+        width: 100%;
+    }
+
+    .klaim-segmen label {
+        flex: 1;
+        justify-content: center;
+    }
+
+    .klaim-aksi__tombol {
+        width: 100%;
+    }
+
+    .klaim-aksi__tombol .btn {
+        flex: 1;
+    }
+}

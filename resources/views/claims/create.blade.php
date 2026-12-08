@@ -1,196 +1,181 @@
+{{--
+    Form Klaim (Figma: "09 — Klaim", frame "Form Klaim — Desktop 1366" dan "Mobile 360").
+    Dasar tampilan dari Vrista (claims.css), field disesuaikan dengan StoreClaimRequest:
+    answer (wajib), proof_images[] (opsional, maks. 3), notes (opsional),
+    contact_type + contact_value (wajib), agreement (wajib dicentang).
+    Data dari ClaimController@create: $item, $defaultWhatsapp, $defaultLine.
+--}}
 @extends('layouts.app')
 
 @section('title', 'Ajukan Klaim — ' . $item->title)
 
+@php
+    $jenisKontak = old('contact_type', 'whatsapp') === 'line' ? 'line' : 'whatsapp';
+    $nilaiKontak = old('contact_value', $jenisKontak === 'line' ? $defaultLine : $defaultWhatsapp);
+@endphp
+
 @section('content')
-<div class="site-container" style="padding-block: 2rem 3.5rem;">
-    <a href="{{ route('items.show', $item) }}" class="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
-        &larr; Kembali ke detail barang
-    </a>
+    <div class="site-container klaim">
+        <a class="klaim__kembali" href="{{ route('items.show', $item) }}">
+            <svg class="icon icon--small" aria-hidden="true"><use href="#icon-panah-kanan" /></svg>
+            Kembali ke detail barang
+        </a>
 
-    @if (session('error'))
-        <div class="notice" style="margin-top: 1rem;">
-            <p>{{ session('error') }}</p>
-        </div>
-    @endif
+        @if (session('error'))
+            <p class="klaim-notif klaim-notif--error" role="alert">{{ session('error') }}</p>
+        @endif
 
-    <div style="margin-top: 1rem;">
-        <span class="tag tag--olive">Verifikasi Kepemilikan</span>
-        <h1 class="section-title" style="margin-top: 0.5rem; font-size: clamp(1.75rem, 3vw, 2.35rem);">
-            Ajukan Klaim Barang
-        </h1>
-        <p class="section-text" style="margin-top: 0.25rem; font-size: 0.92rem;">
-            Jawab pertanyaan verifikasi dan lampirkan bukti kepemilikan agar pemilik laporan atau verifikator dapat memverifikasinya.
-        </p>
-    </div>
+        <header class="klaim__kepala">
+            <span class="chip chip--amber">Ajukan Klaim</span>
+            <h1 class="klaim__judul">Buktikan barang ini milikmu.</h1>
+            <p class="klaim__lead">Jawab pertanyaan dari penemu dan lampirkan bukti. Admin memeriksa klaimmu, lalu kamu mengambil barangnya di PJ.</p>
+        </header>
 
-    <div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {{-- Kolom Kiri: Form Pengajuan Klaim --}}
-        <section class="card lg:col-span-8" style="padding: 1.75rem; box-shadow: var(--shadow-card);">
-            @if ($item->verification_question)
-                <div class="notice" style="margin-top: 0; margin-bottom: 1.25rem;">
-                    <div>
-                        <p class="eyebrow" style="color: var(--chocolate-800);">Pertanyaan Verifikasi dari Penemu</p>
-                        <p style="font-weight: 600; margin-top: 0.2rem;">{{ $item->verification_question }}</p>
-                    </div>
-                </div>
-            @else
-                <div class="notice" style="margin-top: 0; margin-bottom: 1.25rem;">
-                    <p><strong>Petunjuk Verifikasi:</strong> Jelaskan ciri khusus yang hanya diketahui pemilik sah (misalnya isi barang, stiker, goresan, atau nomor seri).</p>
-                </div>
-            @endif
-
-            <form method="POST" action="{{ route('claims.store', $item) }}" enctype="multipart/form-data" class="space-y-4">
+        <div class="klaim__isi">
+            <form class="klaim-kartu" method="POST" action="{{ route('claims.store', $item) }}" enctype="multipart/form-data" novalidate>
                 @csrf
 
-                <div>
-                    <label for="answer" class="block text-sm font-semibold mb-1.5">
-                        Jawaban Pertanyaan Verifikasi <span style="color: var(--error);">*</span>
-                    </label>
-                    <textarea id="answer" name="answer" rows="4" required
-                        placeholder="Tulis jawaban dan ciri khusus barangmu secara jelas..."
-                        style="width: 100%; background: var(--white); border: var(--border-default); border-radius: var(--radius-md); padding: 0.75rem 0.9rem; font-size: 0.92rem;">{{ old('answer') }}</textarea>
-                    @error('answer')
-                        <p class="text-xs font-medium mt-1" style="color: var(--error);">{{ $message }}</p>
-                    @enderror
-                </div>
+                @if ($errors->any())
+                    <p class="klaim-notif klaim-notif--error" role="alert">
+                        Ada {{ $errors->count() }} isian yang perlu diperbaiki. Periksa bagian yang ditandai merah.
+                    </p>
+                @endif
 
-                <div>
-                    <label for="notes" class="block text-sm font-semibold mb-1.5">
-                        Keterangan Tambahan <span style="font-weight: 400; color: var(--text-muted);">(opsional)</span>
-                    </label>
-                    <textarea id="notes" name="notes" rows="2"
-                        placeholder="Contoh: perkiraan waktu tertinggal atau detail tambahan lainnya..."
-                        style="width: 100%; background: var(--white); border: var(--border-default); border-radius: var(--radius-md); padding: 0.75rem 0.9rem; font-size: 0.92rem;">{{ old('notes') }}</textarea>
-                    @error('notes')
-                        <p class="text-xs font-medium mt-1" style="color: var(--error);">{{ $message }}</p>
-                    @enderror
-                </div>
+                {{-- 1. Jawab pertanyaan verifikasi --}}
+                <section class="klaim-bagian" aria-labelledby="bagian-jawaban">
+                    <h2 class="klaim-bagian__judul" id="bagian-jawaban">
+                        <span class="klaim-nomor" aria-hidden="true">1</span>
+                        Jawab pertanyaan verifikasi
+                        <span class="klaim-privat">Privat</span>
+                    </h2>
 
-                {{-- Pilihan Kontak --}}
-                @php($selectedContactType = old('contact_type', 'whatsapp'))
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label for="contact_type" class="block text-sm font-semibold mb-1.5">
-                            Jenis Kontak <span style="color: var(--error);">*</span>
-                        </label>
-                        <select id="contact_type" name="contact_type"
-                            style="width: 100%; height: 44px; background: var(--white); border: var(--border-default); border-radius: var(--radius-md); padding: 0 0.75rem; font-size: 0.9rem;">
-                            <option value="whatsapp" @selected($selectedContactType === 'whatsapp')>WhatsApp</option>
-                            <option value="line" @selected($selectedContactType === 'line')>ID LINE</option>
-                        </select>
-                        @error('contact_type')
-                            <p class="text-xs font-medium mt-1" style="color: var(--error);">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="sm:col-span-2">
-                        <label for="contact_value" class="block text-sm font-semibold mb-1.5">
-                            Nomor WhatsApp / ID LINE <span style="color: var(--error);">*</span>
-                        </label>
-                        <input id="contact_value" name="contact_value" type="text" required
-                            value="{{ old('contact_value', $selectedContactType === 'line' ? $defaultLine : $defaultWhatsapp) }}"
-                            placeholder="08xxxxxxxxxx atau ID LINE"
-                            style="width: 100%; height: 44px; background: var(--white); border: var(--border-default); border-radius: var(--radius-md); padding: 0 0.9rem; font-size: 0.9rem;">
-                        <p class="text-xs mt-1" style="color: var(--text-muted);">Privat — hanya dilihat oleh verifikator saat proses serah terima.</p>
-                        @error('contact_value')
-                            <p class="text-xs font-medium mt-1" style="color: var(--error);">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
-                {{-- Multi-foto Bukti --}}
-                <div>
-                    <label for="proof_images" class="block text-sm font-semibold mb-1.5">
-                        Foto Bukti Kepemilikan <span style="font-weight: 400; color: var(--text-muted);">(opsional, maks. 3 foto, JPG/PNG, maks. 2 MB/foto)</span>
-                    </label>
-                    <input id="proof_images" type="file" name="proof_images[]" multiple accept="image/jpeg,image/png,image/webp"
-                        style="width: 100%; background: var(--beige-200); border: var(--border-dashed); border-radius: var(--radius-md); padding: 0.75rem; font-size: 0.88rem;">
-                    <p class="text-xs mt-1" style="color: var(--text-muted);">Contoh: foto nota pembelian, foto barang saat masih kamu pakai, atau tangkapan layar perangkat.</p>
-                    @error('proof_images')
-                        <p class="text-xs font-medium mt-1" style="color: var(--error);">{{ $message }}</p>
-                    @enderror
-                    @error('proof_images.*')
-                        <p class="text-xs font-medium mt-1" style="color: var(--error);">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                {{-- Checkbox Pernyataan --}}
-                <div style="background: var(--beige-400); border: 1.5px solid var(--ink); border-radius: var(--radius-md); padding: 0.85rem 1rem;">
-                    <label class="flex items-start gap-2.5 text-xs sm:text-sm cursor-pointer">
-                        <input type="checkbox" name="agreement" value="1" @checked(old('agreement')) required
-                            style="margin-top: 0.2rem; width: 16px; height: 16px;">
-                        <span>Saya menyatakan bahwa barang ini benar milik saya dan informasi yang saya berikan dapat dipertanggungjawabkan secara akademik di UPNVJ.</span>
-                    </label>
-                    @error('agreement')
-                        <p class="text-xs font-medium mt-1" style="color: var(--error);">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="flex flex-wrap items-center gap-3 pt-2">
-                    <button type="submit" class="btn btn--primary cursor-pointer">
-                        Kirim Pengajuan Klaim
-                    </button>
-                    <a href="{{ route('items.show', $item) }}" class="btn btn--plain">
-                        Batal
-                    </a>
-                </div>
-            </form>
-        </section>
-
-        {{-- Kolom Kanan: Ringkasan Barang --}}
-        <aside class="lg:col-span-4 space-y-4">
-            <div class="card" style="padding: 1.25rem; box-shadow: var(--shadow-subtle);">
-                <h2 class="font-bold text-base mb-3" style="font-family: var(--font-display); font-size: 1.2rem;">Barang yang Diklaim</h2>
-                <div class="flex items-start gap-3">
-                    <div class="w-16 h-16 rounded-xl overflow-hidden shrink-0 flex items-center justify-center"
-                        style="border: var(--border-default); background: var(--peach-200);">
-                        @if (! empty($item->image))
-                            <img src="{{ asset('storage/' . $item->image) }}" alt="{{ $item->title }}" class="w-full h-full object-cover">
+                    <div class="klaim-pertanyaan">
+                        @if ($item->verification_question)
+                            <p class="klaim-pertanyaan__label">Pertanyaan dari penemu</p>
+                            <p class="klaim-pertanyaan__teks">{{ $item->verification_question }}</p>
                         @else
-                            <span class="text-[10px] font-bold">TEMUAN</span>
+                            <p class="klaim-pertanyaan__label">Petunjuk</p>
+                            <p class="klaim-pertanyaan__teks">Sebutkan ciri khusus yang hanya diketahui pemilik, misalnya isi barang, stiker, goresan, atau wallpaper.</p>
                         @endif
                     </div>
-                    <div class="min-w-0">
-                        <span class="tag tag--olive" style="font-size: 11px; line-height: 18px;">Temuan</span>
-                        <h3 class="font-bold text-sm mt-1">{{ $item->title }}</h3>
-                        <p class="text-xs mt-1" style="color: var(--text-soft);">{{ $item->category }}</p>
-                        <p class="text-xs" style="color: var(--text-soft);">{{ $item->location }}</p>
-                        <p class="text-xs mt-0.5" style="color: var(--text-muted);">Dilaporkan {{ $item->created_at->translatedFormat('j M Y') }}</p>
+
+                    <div class="klaim-field">
+                        <label class="klaim-field__label" for="answer">Jawabanmu <span class="klaim-wajib" aria-hidden="true">*</span></label>
+                        <textarea class="klaim-field__input" id="answer" name="answer" rows="3" required maxlength="1000"
+                            placeholder="Jawab sejelas mungkin. Jawaban ini hanya dilihat Admin."
+                            aria-describedby="answer-bantuan @error('answer') answer-error @enderror"
+                            @error('answer') aria-invalid="true" @enderror>{{ old('answer') }}</textarea>
+                        <p class="klaim-field__bantuan" id="answer-bantuan">Admin membandingkan jawabanmu dengan jawaban dari penemu.</p>
+                        @error('answer')
+                            <p class="klaim-field__error" id="answer-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </section>
+
+                {{-- 2. Bukti kepemilikan --}}
+                <section class="klaim-bagian" aria-labelledby="bagian-bukti">
+                    <h2 class="klaim-bagian__judul" id="bagian-bukti">
+                        <span class="klaim-nomor" aria-hidden="true">2</span>
+                        Bukti kepemilikan
+                        <span class="klaim-privat">Privat</span>
+                    </h2>
+
+                    <div class="klaim-field">
+                        <span class="klaim-field__label" id="proof-label">Foto bukti <span class="klaim-field__opsional">(opsional)</span></span>
+                        @include('partials.unggah-foto', [
+                            'nama' => 'proof_images',
+                            'id' => 'proof_images',
+                            'label' => 'proof-label',
+                            'galat' => $errors->first('proof_images') ?: collect($errors->get('proof_images.*'))->flatten()->first(),
+                            'info' => 'Mis. foto lamamu bersama barang ini, nota pembelian, atau kotak kemasan. JPG/PNG, maks. 2 MB, hingga 3 foto.',
+                        ])
+                    </div>
+
+                    <div class="klaim-field">
+                        <label class="klaim-field__label" for="notes">Keterangan tambahan <span class="klaim-field__opsional">(opsional)</span></label>
+                        <textarea class="klaim-field__input" id="notes" name="notes" rows="3" maxlength="1000"
+                            placeholder="Mis. kapan dan di mana terakhir kamu memakainya, ciri lain yang belum disebut."
+                            @error('notes') aria-invalid="true" aria-describedby="notes-error" @enderror>{{ old('notes') }}</textarea>
+                        @error('notes')
+                            <p class="klaim-field__error" id="notes-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </section>
+
+                {{-- 3. Kontak yang bisa dihubungi --}}
+                <section class="klaim-bagian" aria-labelledby="bagian-kontak">
+                    <h2 class="klaim-bagian__judul" id="bagian-kontak">
+                        <span class="klaim-nomor" aria-hidden="true">3</span>
+                        Kontak yang bisa dihubungi
+                        <span class="klaim-privat">Privat</span>
+                    </h2>
+
+                    <div class="klaim-field">
+                        <span class="klaim-field__label" id="kontak-label">WhatsApp atau ID LINE <span class="klaim-wajib" aria-hidden="true">*</span></span>
+                        <div class="klaim-kontak" data-klaim-kontak
+                            data-wa="{{ $defaultWhatsapp }}" data-line="{{ $defaultLine }}">
+                            <div class="klaim-segmen" role="radiogroup" aria-labelledby="kontak-label">
+                                <input type="radio" id="kontak-wa" name="contact_type" value="whatsapp" @checked($jenisKontak === 'whatsapp')>
+                                <label for="kontak-wa">WhatsApp</label>
+                                <input type="radio" id="kontak-line" name="contact_type" value="line" @checked($jenisKontak === 'line')>
+                                <label for="kontak-line">ID LINE</label>
+                            </div>
+                            <input class="klaim-field__input" id="contact_value" name="contact_value" type="text" required maxlength="100"
+                                value="{{ $nilaiKontak }}"
+                                placeholder="{{ $jenisKontak === 'line' ? 'ID LINE kamu' : '0812-3456-7890' }}"
+                                aria-labelledby="kontak-label"
+                                aria-describedby="kontak-bantuan @error('contact_value') kontak-error @enderror"
+                                @error('contact_value') aria-invalid="true" @enderror>
+                        </div>
+                        <p class="klaim-field__bantuan" id="kontak-bantuan">Terisi dari Profil. Dipakai Admin kalau perlu menanyakan klaimmu.</p>
+                        @error('contact_type')
+                            <p class="klaim-field__error">{{ $message }}</p>
+                        @enderror
+                        @error('contact_value')
+                            <p class="klaim-field__error" id="kontak-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </section>
+
+                {{-- Pernyataan --}}
+                <div class="klaim-field">
+                    <label class="klaim-cek">
+                        <input type="checkbox" name="agreement" value="1" required @checked(old('agreement'))
+                            @error('agreement') aria-invalid="true" aria-describedby="agreement-error" @enderror>
+                        <span>Saya menyatakan barang ini milik saya dan data yang saya isi benar. <span class="klaim-wajib" aria-hidden="true">*</span></span>
+                    </label>
+                    @error('agreement')
+                        <p class="klaim-field__error" id="agreement-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="klaim-aksi">
+                    <p class="klaim-aksi__catatan">* wajib diisi</p>
+                    <div class="klaim-aksi__tombol">
+                        <a class="btn btn--plain" href="{{ route('items.show', $item) }}">Batal</a>
+                        <button class="btn btn--primary" type="submit">
+                            <svg class="icon icon--small" aria-hidden="true"><use href="#icon-lapor" /></svg>
+                            Kirim klaim
+                        </button>
                     </div>
                 </div>
-            </div>
+            </form>
 
-            <div class="card" style="padding: 1.25rem; background: var(--peach-50);">
-                <h3 class="font-bold text-sm" style="font-family: var(--font-display); font-size: 1.05rem;">Alur Setelah Klaim</h3>
-                <p class="text-xs mt-1.5" style="color: var(--text-soft); line-height: 1.55;">
-                    Pemilik laporan atau petugas PJ akan mencocokkan jawabanmu. Jika disetujui, kamu akan memperoleh <strong>Kode Klaim</strong> untuk pengambilan barang dengan menunjukkan KTM.
-                </p>
-            </div>
-        </aside>
+            <aside class="klaim__samping" aria-label="Ringkasan barang">
+                @include('claims._barang', [
+                    'item' => $item,
+                    'chipStatus' => ['label' => 'Bisa diklaim', 'kelas' => 'chip--olive'],
+                ])
+
+                <section class="klaim-kartu klaim-kartu--kecil klaim-kartu--olive" aria-labelledby="judul-setelah-dikirim">
+                    <h2 class="klaim-kartu__judul-kecil" id="judul-setelah-dikirim">Setelah dikirim</h2>
+                    <ol class="klaim-langkah">
+                        <li>Admin memeriksa jawaban dan buktimu.</li>
+                        <li>Kamu dapat notifikasi: disetujui atau ditolak.</li>
+                        <li>Kalau disetujui, ambil barangnya di PJ (Resepsionis, Gedung Ki Hadjar) dengan membawa KTM.</li>
+                    </ol>
+                </section>
+            </aside>
+        </div>
     </div>
-</div>
 @endsection
-
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const typeSelect = document.getElementById('contact_type');
-    const valueInput = document.getElementById('contact_value');
-    if (!typeSelect || !valueInput) return;
-
-    const defaults = {
-        whatsapp: @json($defaultWhatsapp),
-        line: @json($defaultLine),
-    };
-
-    typeSelect.addEventListener('change', () => {
-        const chosen = typeSelect.value;
-        if (!valueInput.value.trim() || valueInput.value === defaults.whatsapp || valueInput.value === defaults.line) {
-            valueInput.value = defaults[chosen] || '';
-        }
-        valueInput.placeholder = chosen === 'line' ? 'Masukkan ID LINE kamu' : '08xxxxxxxxxx';
-    });
-});
-</script>
-@endpush
