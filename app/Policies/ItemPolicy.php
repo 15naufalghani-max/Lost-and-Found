@@ -18,12 +18,10 @@ class ItemPolicy
     }
 
     /**
-     * Pemilik laporan atau Admin/PJ dapat menandai barang sudah ditemukan / selesai.
+     * Hanya pemilik postingan yang dapat menandai barang sudah ditemukan / selesai.
      */
     public function markItemFound(User $user, Item $item): bool
     {
-        $isStaff = in_array(mb_strtolower((string) ($user->role ?? '')), ['admin', 'pj'], true);
-
-        return $user->id === $item->user_id || $isStaff;
+        return $user->id === $item->user_id;
     }
 }

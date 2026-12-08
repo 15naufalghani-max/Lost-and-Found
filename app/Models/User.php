@@ -17,6 +17,12 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public const CAMPUS_EMAIL_REGEX = '/^[a-zA-Z0-9._%+-]+@(mahasiswa|dosen)\.upnvj\.ac\.id$/i';
 
+    protected $table = 'users';
+
+    protected $primaryKey = 'id';
+
+    public $timestamps = true;
+
     /**
      * The attributes that are mass assignable.
      *
@@ -77,9 +83,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(FoundResponse::class);
     }
 
+    /**
+     * Tidak ada role admin/PJ terpisah; verifikasi dan persetujuan klaim dilakukan langsung oleh pemilik postingan.
+     */
     public function isStaffVerifier(): bool
     {
-        return in_array(mb_strtolower((string) ($this->role ?? '')), ['admin', 'pj'], true);
+        return false;
     }
 
     public function claimedItems(): BelongsToMany
