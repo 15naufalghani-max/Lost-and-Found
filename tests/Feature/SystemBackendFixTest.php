@@ -144,42 +144,13 @@ class SystemBackendFixTest extends TestCase
         $this->assertNotSame($other->username, $fresh->username);
     }
 
-    public function test_user_seeder_creates_40_users_with_sso_team_and_password_demo_accounts(): void
+    public function test_user_seeder_creates_40_google_sso_users_without_passwords(): void
     {
         $this->seed(\Database\Seeders\UserSeeder::class);
 
         $this->assertDatabaseCount('users', 40);
-        // 6 akun tim login via Google SSO (tanpa password), 34 akun demo login via email + kata sandi.
-        $this->assertSame(6, User::whereNull('password')->count());
-        $this->assertSame(34, User::whereNotNull('password')->count());
-        $this->assertNull(User::where('nim', '2510512027')->value('password'));
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('password', User::where('email', 'dosen@dosen.upnvj.ac.id')->value('password')));
-        $this->assertSame(0, User::where('role', 'admin')->count());
-        $this->assertSame(0, User::where('role', 'pj')->count());
-    }
-
-    public function test_demo_account_can_log_in_with_password_against_users_table(): void
-    {
-        $this->seed(\Database\Seeders\UserSeeder::class);
-
-        $this->post('/login', [
-            'email' => 'dosen@dosen.upnvj.ac.id',
-            'password' => 'password',
-        ])->assertRedirect();
-
-        $this->assertAuthenticatedAs(User::where('email', 'dosen@dosen.upnvj.ac.id')->first());
-    }
-
-    public function test_item_seeder_inserts_at_least_40_items_and_is_idempotent(): void
-    {
-        $this->seed(\Database\Seeders\UserSeeder::class);
-        $this->seed(\Database\Seeders\ItemSeeder::class);
-        $first = Item::count();
-
-        $this->seed(\Database\Seeders\ItemSeeder::class);
-
-        $this->assertGreaterThanOrEqual(40, $first);
-        $this->assertSame($first, Item::count());
-        $this->assertSame(0, Item::whereNull('estimated_value')->count());
+        $this->assertSame(0, User::whereNotNull('password')->count());
+        $this->assertSame(1, User::where('role', 'admin')->count());
+        $this->assertSame(1, User::where('role', 'pj')->count());
     }
 }

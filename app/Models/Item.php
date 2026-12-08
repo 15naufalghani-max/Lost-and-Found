@@ -74,12 +74,6 @@ class Item extends Model
         'Lainnya',
     ];
 
-    protected $table = 'items';
-
-    protected $primaryKey = 'id';
-
-    public $timestamps = true;
-
     /**
      * @var list<string>
      */
@@ -101,7 +95,6 @@ class Item extends Model
         'contact_type',
         'contact_value',
         'pj_confirmed',
-        'estimated_value',
     ];
 
     /**
@@ -119,7 +112,6 @@ class Item extends Model
         return [
             'photos' => 'array',
             'pj_confirmed' => 'boolean',
-            'estimated_value' => 'integer',
             'event_at' => 'datetime',
             'expires_at' => 'datetime',
         ];

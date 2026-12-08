@@ -27,7 +27,6 @@ class ItemFactory extends Factory
             'category' => fake()->randomElement(Item::CATEGORIES),
             'location' => fake()->randomElement(Item::LOCATIONS),
             'description' => fake()->paragraph(),
-            'estimated_value' => fake()->numberBetween(10, 3000) * 1000,
             'image' => null,
             'status' => Item::STATUS_OPEN,
             'event_at' => fake()->dateTimeBetween('-14 days', 'now'),
