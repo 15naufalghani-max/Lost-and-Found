@@ -18,10 +18,11 @@ class ItemCrudTest extends TestCase
         $lost = Item::factory()->lost()->create(['title' => 'Dompet Hilang']);
         $found = Item::factory()->found()->create(['title' => 'Kunci Ditemukan']);
 
+        // Tanpa tab, katalog membuka Barang Temuan saja (Figma "05 — Katalog").
         $this->get(route('items.index'))
             ->assertOk()
-            ->assertSee('Dompet Hilang')
-            ->assertSee('Kunci Ditemukan');
+            ->assertSee('Kunci Ditemukan')
+            ->assertDontSee('Dompet Hilang');
 
         $this->get(route('items.index', ['type' => 'lost']))
             ->assertOk()

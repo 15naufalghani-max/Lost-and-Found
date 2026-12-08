@@ -46,6 +46,7 @@ class StoreClaimRequest extends FormRequest
             'proof_images.*.image' => 'File bukti harus berupa gambar.',
             'proof_images.*.mimes' => 'Format foto bukti harus JPG, PNG, atau WEBP.',
             'proof_images.*.max' => 'Ukuran setiap foto bukti maksimal 2 MB.',
+            'proof_images.*.uploaded' => 'Foto bukti gagal diunggah. Pastikan ukurannya tidak lebih dari 2 MB.',
             'proof_image.image' => 'Bukti harus berupa gambar.',
             'proof_image.mimes' => 'Format gambar bukti harus JPG, PNG, atau WEBP.',
             'proof_image.max' => 'Ukuran gambar bukti maksimal 2 MB.',

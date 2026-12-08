@@ -33,7 +33,7 @@ class ItemSearchAndExpiryTest extends TestCase
             ->assertSee($tumbler->title)
             ->assertDontSee($dompet->title);
 
-        $this->get(route('items.index', ['category' => 'Dompet & Tas', 'status' => 'resolved']))
+        $this->get(route('items.index', ['tab' => 'lost', 'category' => 'Dompet & Tas', 'status' => 'resolved']))
             ->assertOk()
             ->assertSee($dompet->title)
             ->assertDontSee($tumbler->title);
@@ -64,7 +64,7 @@ class ItemSearchAndExpiryTest extends TestCase
             'expires_at' => now()->subHour(),
         ]);
 
-        $this->get(route('items.index', ['status' => 'expired']))
+        $this->get(route('items.index', ['tab' => 'lost', 'status' => 'expired']))
             ->assertOk()
             ->assertSee('Jaket Almamater');
 

@@ -84,6 +84,7 @@ abstract class ItemFormRequest extends FormRequest
             'photos.*.image' => 'Setiap file foto harus berupa gambar.',
             'photos.*.mimes' => 'Format foto harus jpg, jpeg, png, atau webp.',
             'photos.*.max' => 'Ukuran setiap foto maksimal 2 MB.',
+            'photos.*.uploaded' => 'Foto gagal diunggah. Pastikan ukurannya tidak lebih dari 2 MB.',
         ];
     }
 }
