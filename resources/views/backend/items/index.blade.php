@@ -8,13 +8,9 @@
 @php
     // Ambil data barang dan tab yang sedang dipilih dari controller atau URL.
     // Kalau belum ada pilihan, tampilkan tab barang temuan.
-    $tab      = $tab ?? (in_array(request('tab'), ['found', 'lost'], true) ? request('tab') : (in_array(request('type'), ['found', 'lost'], true) ? request('type') : 'all'));
+    $tab      = $tab ?? (in_array(request('tab'), ['found', 'lost'], true) ? request('tab') : (in_array(request('type'), ['found', 'lost'], true) ? request('type') : 'found'));
     $counts   = $counts ?? [];
-    $tabLabel = match ($tab) {
-        'found' => 'barang temuan',
-        'lost' => 'pengumuman kehilangan',
-        default => 'barang hilang & temuan',
-    };
+    $tabLabel = $tab === 'lost' ? 'pengumuman kehilangan' : 'barang temuan';
 
     // Ambil kata kunci pencarian dan filter yang sedang dipakai.
     $keyword        = trim((string) (request('q') ?? request('search') ?? ''));
@@ -26,9 +22,7 @@
                  + (filled(request('location')) ? 1 : 0)
                  + ($hasDates ? 1 : 0);
 
-    $tabUrl = fn (string $t) => $t === 'all'
-        ? route('items.index', request()->except(['page', 'tab', 'type']))
-        : route('items.index', array_merge(request()->except(['page', 'tab', 'type']), ['tab' => $t]));
+    $tabUrl = fn (string $t) => route('items.index', array_merge(request()->except(['page', 'tab', 'type']), ['tab' => $t]));
     $fmt    = fn ($d) => \Illuminate\Support\Carbon::parse($d)->locale('id')->translatedFormat('j M Y');
 
     // Kalimat penjelas kalau hasilnya kosong
@@ -47,9 +41,7 @@
 
                 <form class="it-search" method="GET" action="{{ route('items.index') }}" role="search">
                     {{-- Bawa tab dan filter yang lagi aktif supaya nggak hilang pas nyari --}}
-                    @if ($tab !== 'all')
-                        <input type="hidden" name="tab" value="{{ $tab }}">
-                    @endif
+                    <input type="hidden" name="tab" value="{{ $tab }}">
                     @foreach ($categoryFilter as $cat)
                         <input type="hidden" name="category[]" value="{{ $cat }}">
                     @endforeach
@@ -82,9 +74,6 @@
         {{-- Tab Temuan/Kehilangan + tombol filter --}}
         <div class="it-toolbar">
             <div class="it-tabs" role="tablist" aria-label="Jenis laporan">
-                <a class="it-tab {{ $tab === 'all' ? 'is-active' : '' }}" href="{{ $tabUrl('all') }}" role="tab" aria-selected="{{ $tab === 'all' ? 'true' : 'false' }}">
-                    Semua @isset($counts['all'])<span class="it-count">{{ $counts['all'] }}</span>@endisset
-                </a>
                 <a class="it-tab {{ $tab === 'found' ? 'is-active' : '' }}" href="{{ $tabUrl('found') }}" role="tab" aria-selected="{{ $tab === 'found' ? 'true' : 'false' }}">
                     Barang Temuan @isset($counts['found'])<span class="it-count">{{ $counts['found'] }}</span>@endisset
                 </a>
