@@ -70,8 +70,12 @@ class Item extends Model
         'type',
         'category',
         'location',
+        'location_detail',
         'description',
+        'contact_type',
+        'contact_value',
         'image',
+        'photos',
         'status',
         'event_at',
         'expires_at',
@@ -92,9 +96,25 @@ class Item extends Model
     protected function casts(): array
     {
         return [
+            'photos' => 'array',
             'event_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
+    }
+
+    public function getNameAttribute(): ?string
+    {
+        return $this->attributes['title'] ?? null;
+    }
+
+    public function getOccurredAtAttribute(): mixed
+    {
+        return $this->event_at;
+    }
+
+    public function getImagePathAttribute(): ?string
+    {
+        return $this->attributes['image'] ?? null;
     }
 
     public function user(): BelongsTo
@@ -140,10 +160,16 @@ class Item extends Model
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         $keyword = trim((string) ($filters['search'] ?? $filters['q'] ?? ''));
-        $type = (string) ($filters['type'] ?? '');
-        $category = (string) ($filters['category'] ?? '');
-        $location = (string) ($filters['location'] ?? '');
+        $type = (string) ($filters['type'] ?? $filters['tab'] ?? '');
+        $rawCategories = $filters['category'] ?? [];
+        $categories = array_values(array_filter(
+            is_array($rawCategories) ? $rawCategories : [$rawCategories],
+            fn ($value) => is_string($value) && trim($value) !== '' && trim($value) !== 'all'
+        ));
+        $location = trim((string) ($filters['location'] ?? ''));
         $status = (string) ($filters['status'] ?? '');
+        $dateFrom = trim((string) ($filters['date_from'] ?? ''));
+        $dateTo = trim((string) ($filters['date_to'] ?? ''));
 
         return $query
             ->when($keyword !== '', function (Builder $q) use ($keyword) {
@@ -152,13 +178,16 @@ class Item extends Model
                     $sub->where('title', 'like', $like)
                         ->orWhere('description', 'like', $like)
                         ->orWhere('location', 'like', $like)
+                        ->orWhere('location_detail', 'like', $like)
                         ->orWhere('category', 'like', $like);
                 });
             })
             ->when(in_array($type, self::TYPES, true), fn (Builder $q) => $q->where('type', $type))
-            ->when($category !== '' && $category !== 'all', fn (Builder $q) => $q->where('category', $category))
+            ->when($categories !== [], fn (Builder $q) => $q->whereIn('category', $categories))
             ->when($location !== '' && $location !== 'all', fn (Builder $q) => $q->where('location', $location))
-            ->when(in_array($status, self::STATUSES, true), fn (Builder $q) => $q->where('status', $status));
+            ->when(in_array($status, self::STATUSES, true), fn (Builder $q) => $q->where('status', $status))
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) === 1, fn (Builder $q) => $q->whereDate('event_at', '>=', $dateFrom))
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) === 1, fn (Builder $q) => $q->whereDate('event_at', '<=', $dateTo));
     }
 
     public static function expireOverdue(): int

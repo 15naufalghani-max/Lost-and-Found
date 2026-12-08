@@ -20,7 +20,9 @@ class ItemController extends Controller
     {
         Item::expireOverdue();
 
-        $filters = $request->only(['search', 'q', 'type', 'category', 'location', 'status']);
+        $filters = $request->only([
+            'search', 'q', 'type', 'tab', 'category', 'location', 'status', 'date_from', 'date_to',
+        ]);
 
         $items = Item::with('user')
             ->filter($filters)
@@ -28,9 +30,20 @@ class ItemController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        $counts = [
+            'found' => Item::found()->count(),
+            'lost' => Item::lost()->count(),
+        ];
+
+        $tab = ($filters['tab'] ?? $filters['type'] ?? null) === Item::TYPE_LOST
+            ? Item::TYPE_LOST
+            : Item::TYPE_FOUND;
+
         return $this->renderView('items.index', 'backend.items.index', [
             'items' => $items,
             'filters' => $filters,
+            'tab' => $tab,
+            'counts' => $counts,
             'categories' => Item::CATEGORIES,
             'locations' => Item::LOCATIONS,
             'statuses' => Item::STATUSES,
@@ -55,13 +68,24 @@ class ItemController extends Controller
     public function store(StoreItemRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        unset($data['photos']);
+
         $data['user_id'] = $request->user()->id;
         $data['status'] = Item::STATUS_OPEN;
         $data['event_at'] = $data['event_at'] ?? now();
         $data['expires_at'] = $data['expires_at'] ?? now()->addDays(30);
 
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('items', 'public');
+        if ($request->hasFile('photos')) {
+            $storedPhotos = [];
+            foreach ($request->file('photos') as $file) {
+                $storedPhotos[] = $file->store('items', 'public');
+            }
+            $data['photos'] = $storedPhotos;
+            $data['image'] = $storedPhotos[0] ?? null;
+        } elseif ($request->hasFile('image')) {
+            $path = $request->file('image')->store('items', 'public');
+            $data['image'] = $path;
+            $data['photos'] = [$path];
         }
 
         $item = Item::create($data);
@@ -114,12 +138,21 @@ class ItemController extends Controller
     public function update(UpdateItemRequest $request, Item $item): RedirectResponse
     {
         $data = $request->validated();
+        unset($data['photos']);
 
-        if ($request->hasFile('image')) {
-            if ($item->image) {
-                Storage::disk('public')->delete($item->image);
+        if ($request->hasFile('photos')) {
+            $this->deleteItemImages($item);
+            $storedPhotos = [];
+            foreach ($request->file('photos') as $file) {
+                $storedPhotos[] = $file->store('items', 'public');
             }
-            $data['image'] = $request->file('image')->store('items', 'public');
+            $data['photos'] = $storedPhotos;
+            $data['image'] = $storedPhotos[0] ?? null;
+        } elseif ($request->hasFile('image')) {
+            $this->deleteItemImages($item);
+            $path = $request->file('image')->store('items', 'public');
+            $data['image'] = $path;
+            $data['photos'] = [$path];
         }
 
         $item->update($data);
@@ -135,14 +168,29 @@ class ItemController extends Controller
     {
         abort_if($item->user_id !== $request->user()->id, 403);
 
-        if ($item->image) {
-            Storage::disk('public')->delete($item->image);
-        }
+        $this->deleteItemImages($item);
 
         $item->delete();
 
         return redirect()->route('items.index')
             ->with('status', 'Laporan barang berhasil dihapus.');
+    }
+
+    /**
+     * Delete all stored public images associated with an item.
+     */
+    private function deleteItemImages(Item $item): void
+    {
+        $paths = collect($item->photos ?? [])
+            ->push($item->image)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($paths !== []) {
+            Storage::disk('public')->delete($paths);
+        }
     }
     
     /**
