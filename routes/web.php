@@ -6,6 +6,7 @@ use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SummaryController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\GoogleController;
 
@@ -53,8 +54,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 });
 
-// Public item catalog & detail routes
+// Public item catalog, detail, and summary routes
 Route::get('/items', [ItemController::class, 'index'])->name('items.index');
+Route::get('/summary', [SummaryController::class, 'index'])->name('summary.index');
 Route::get('/items/{item}', [ItemController::class, 'show'])->name('items.show');
 
 require __DIR__.'/claims.php';

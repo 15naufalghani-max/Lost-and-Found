@@ -4,18 +4,32 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
     /**
-     * Seed 40 UPNVJ FIK accounts (Google SSO login, no password required).
+     * NIM tim pengembang: akun ini login lewat Google SSO, jadi password-nya NULL.
+     */
+    public const TEAM_NIMS = ['2510512027', '2510512072', '2510512082', '2510512121', '2510512122', '2510512119'];
+
+    /**
+     * Seed 40 UPNVJ FIK accounts.
+     *
+     * - 6 akun tim pengembang: login lewat Google SSO (password NULL).
+     * - 34 akun demo (dosen & mahasiswa): bisa login lewat form email + kata sandi
+     *   dengan kata sandi demo (default "password", bisa diganti lewat SEED_DEMO_PASSWORD di .env),
+     *   supaya aplikasi tetap bisa didemokan tanpa kredensial Google.
      */
     public function run(): void
     {
+        // Hash dihitung sekali saja supaya seeding 34 akun tetap cepat.
+        $demoPasswordHash = Hash::make((string) env('SEED_DEMO_PASSWORD', 'password'));
+
         $users = [
             // 6 Tim Pengembang (Mahasiswa Sistem Informasi)
             [
-                'name' => 'Kenny Tanna Haholongan Pandia',
+                'name' => 'Kenny Tana Haholongan Pandia',
                 'nim' => '2510512027',
                 'email' => '2510512027@mahasiswa.upnvj.ac.id',
                 'role' => 'student',
@@ -57,19 +71,19 @@ class UserSeeder extends Seeder
                 'program_studi' => 'Sistem Informasi',
             ],
 
-            // Admin, Petugas PJ, dan Dosen FIK (6 akun)
+            // Dosen FIK (6 akun)
             [
-                'name' => 'Admin PJ FIK UPNVJ',
+                'name' => 'Dr. Eko Prasetyo, M.Kom.',
                 'nim' => null,
-                'email' => 'admin@dosen.upnvj.ac.id',
-                'role' => 'admin',
+                'email' => 'eko.prasetyo@dosen.upnvj.ac.id',
+                'role' => 'lecturer',
                 'program_studi' => 'Fakultas Ilmu Komputer',
             ],
             [
-                'name' => 'Petugas PJ Gedung Ki Hadjar',
+                'name' => 'Sari Wulandari, S.Kom., M.T.',
                 'nim' => null,
-                'email' => 'pj@dosen.upnvj.ac.id',
-                'role' => 'pj',
+                'email' => 'sari.wulandari@dosen.upnvj.ac.id',
+                'role' => 'lecturer',
                 'program_studi' => 'Fakultas Ilmu Komputer',
             ],
             [
@@ -134,6 +148,7 @@ class UserSeeder extends Seeder
 
         foreach ($users as $data) {
             $email = $data['email'] ?? ($data['nim'] . '@mahasiswa.upnvj.ac.id');
+            $isTeam = in_array($data['nim'] ?? null, self::TEAM_NIMS, true);
 
             $user = User::updateOrCreate(
                 ['email' => $email],
@@ -142,7 +157,7 @@ class UserSeeder extends Seeder
                     'nim' => $data['nim'] ?? null,
                     'program_studi' => $data['program_studi'] ?? 'Sistem Informasi',
                     'email_verified_at' => now(),
-                    'password' => null,
+                    'password' => $isTeam ? null : $demoPasswordHash,
                 ]
             );
 
