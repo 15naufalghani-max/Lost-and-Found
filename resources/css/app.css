@@ -1840,3 +1840,45 @@ a[aria-disabled='true'] {
         transition: none;
     }
 }
+
+@import './search-filter.css';
+.found-wrapper {
+    margin: var(--space-4) 0;
+    font-family: 'Poppins', sans-serif;
+}
+
+.found-btn {
+    background-color: #86efac; 
+    color: var(--ink);
+    font-family: 'Poppins', sans-serif;
+    font-weight: 700;
+    font-size: var(--text-small);
+    padding: var(--space-3) var(--space-6);
+    border: var(--border-default);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-subtle);
+    cursor: pointer;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.found-btn:hover {
+    background-color: #4ade80;
+    transform: translateY(-2px);
+}
+
+.found-badge {
+    display: inline-block;
+    background-color: var(--peach-100);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: var(--text-small);
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-default);
+    border-radius: var(--radius-pill);
+}
+
+@import './comments.css';
+@import './claimbutton.css';
+@import './profile.css';
+
+@import './auth.css';
