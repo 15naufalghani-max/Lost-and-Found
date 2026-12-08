@@ -171,6 +171,18 @@ html {
     box-sizing: border-box;
 }
 
+/* Halaman minimal setinggi layar: konten <main> mengisi sisa ruang,
+   jadi footer selalu menempel di bawah walaupun isi halamannya pendek. */
+.site-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.site-body > main {
+    flex: 1 0 auto;
+}
+
 .site-body :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset) {
     margin: 0;
     padding: 0;
@@ -559,7 +571,8 @@ a[aria-disabled='true'] {
     transition: background-color 150ms ease;
 }
 
-.site-nav__link[href]:hover {
+/* Hover hanya untuk menu yang tidak aktif, supaya pill navy tidak berubah putih. */
+.site-nav__link[href]:not([aria-current='page']):hover {
     background: var(--white);
 }
 
@@ -567,6 +580,22 @@ a[aria-disabled='true'] {
 .site-nav__link[aria-current='page'] {
     background: var(--ink);
     color: var(--beige-500);
+}
+
+/* Navbar setelah login: menu menempel di kiri dekat logo (jarak 40px), aksi tetap di kanan. */
+.site-nav--auth .site-nav__main {
+    margin-left: var(--space-4);
+    margin-right: auto;
+}
+
+/* Item dropdown akun yang halamannya belum tersedia */
+.nav-user__item[aria-disabled='true'] {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.nav-user__item[aria-disabled='true']:hover {
+    background: transparent;
 }
 
 .site-nav__cta {
@@ -1666,6 +1695,18 @@ button.dropdown__item:hover {
     grid-template-columns: 1fr 300px 300px;
 }
 
+/* Tablet dan HP: logo di baris sendiri, dua kolom tautan di bawahnya (Figma mobile 360). */
+@media (max-width: 1024px) {
+    .app-footer__top {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: var(--space-6) var(--space-8);
+    }
+
+    .app-footer__top > :first-child {
+        grid-column: 1 / -1;
+    }
+}
+
 .app-footer__brand {
     gap: 10px;
     font-size: 24px;
@@ -2120,6 +2161,13 @@ button.dropdown__item:hover {
         font-weight: 500;
     }
 
+    .mobile-menu__link[aria-current='page'] {
+        font-weight: 700;
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 6px;
+    }
+
     .hero__art--key {
         left: 4%;
     }
@@ -2477,3 +2525,5 @@ button.dropdown__item:hover {
 @import './auth.css';
 
 @import './claims.css';
+@import './summary.css';
+@import './settings.css';

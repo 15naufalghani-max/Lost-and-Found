@@ -159,6 +159,12 @@
     gap: var(--space-5);
 }
 
+/* Saat alamat berubah jadi #pilih-akun, browser otomatis menggulir ke langkah 2.
+   Jarak 100vh membuat gulirannya tertahan di paling atas, jadi halaman tidak terpotong. */
+#pilih-akun {
+    scroll-margin-top: 100vh;
+}
+
 .login-langkah--2,
 .login-langkah--2:target ~ .login-langkah--1,
 .login--langkah-2 .login-langkah--1 {

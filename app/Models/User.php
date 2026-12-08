@@ -17,6 +17,12 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public const CAMPUS_EMAIL_REGEX = '/^[a-zA-Z0-9._%+-]+@(mahasiswa|dosen)\.upnvj\.ac\.id$/i';
 
+    protected $table = 'users';
+
+    protected $primaryKey = 'id';
+
+    public $timestamps = true;
+
     /**
      * The attributes that are mass assignable.
      *
@@ -54,7 +60,20 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notification_settings' => 'array',
         ];
+    }
+
+    /** Jenis notifikasi yang bisa dimatikan di halaman Pengaturan. */
+    public const NOTIFICATION_TYPES = ['barang_ditemukan', 'laporan_diarsipkan', 'komentar_baru'];
+
+    /**
+     * Cek apakah user mau menerima notifikasi jenis tertentu.
+     * Bawaannya semua aktif. Status klaim selalu aktif, jadi tidak ada di daftar.
+     */
+    public function wantsNotification(string $type): bool
+    {
+        return (bool) (($this->notification_settings ?? [])[$type] ?? true);
     }
 
     public function items(): HasMany
@@ -77,9 +96,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(FoundResponse::class);
     }
 
+    /**
+     * Tidak ada role admin/PJ terpisah; verifikasi dan persetujuan klaim dilakukan langsung oleh pemilik postingan.
+     */
     public function isStaffVerifier(): bool
     {
-        return in_array(mb_strtolower((string) ($this->role ?? '')), ['admin', 'pj'], true);
+        return false;
     }
 
     public function claimedItems(): BelongsToMany

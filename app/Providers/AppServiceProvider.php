@@ -17,6 +17,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Data navigasi untuk navbar dan footer (milik Kenzia, lihat tabel pembagian tugas).
+        // Route yang belum ada bernilai null: link tetap tampil, tetapi belum bisa diklik.
         View::composer([
             'layouts.navbar-tamu',
             'layouts.navbar-app',
@@ -27,21 +29,18 @@ class AppServiceProvider extends ServiceProvider
 
             $home = $rute('home') ?? url('/');
             $section = rtrim($home, '/').'/#';
-            $user = auth()->user();
 
             $nav = [
                 'home' => $home,
                 'katalog' => $rute('items.index'),
                 'lapor_kehilangan' => $rute('items.create', ['type' => 'lost']),
                 'lapor_temuan' => $rute('items.create', ['type' => 'found']),
-                'laporan_saya' => $rute('profile.index') ? $rute('profile.index').'#laporan-saya' : null,
+                'laporan_saya' => $rute('summary.index'),
                 'profil' => $rute('profile.index'),
-                'panel_verifikasi' => $rute('admin.claims.index'),
+                'pengaturan' => $rute('settings.index'),
                 'masuk' => $rute('login'),
-                'daftar' => $rute('register'),
                 'keluar' => $rute('logout'),
                 'notifikasi' => null,
-                'pengaturan' => null,
             ];
 
             $menuTamu = [
@@ -55,11 +54,8 @@ class AppServiceProvider extends ServiceProvider
             $menuApp = [
                 ['label' => 'Beranda', 'url' => $nav['home'], 'aktif' => request()->routeIs('home')],
                 ['label' => 'Katalog', 'url' => $nav['katalog'], 'aktif' => request()->routeIs('items.index')],
-                ['label' => 'Laporan Saya', 'url' => $nav['laporan_saya'], 'aktif' => request()->routeIs('profile.*')],
+                ['label' => 'Laporan Saya', 'url' => $nav['laporan_saya'], 'aktif' => request()->routeIs('summary.*')],
             ];
-            if (in_array(mb_strtolower((string) ($user?->role ?? '')), ['admin', 'pj'], true)) {
-                $menuApp[] = ['label' => 'Panel Verifikasi', 'url' => $nav['panel_verifikasi'], 'aktif' => request()->routeIs('admin.claims.*')];
-            }
 
             $footerTamu = [
                 'Jelajahi' => [
