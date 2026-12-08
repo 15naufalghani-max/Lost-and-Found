@@ -5,7 +5,7 @@
 @php
     // Data dummy untuk tampilan. Belum terhubung ke database.
 
-    $pita = ['Cari barang', 'Lapor kehilangan', 'Lapor temuan', 'Klaim & verifikasi', 'Serah terima'];
+    $pita = ['Cari Barang', 'Lapor Kehilangan', 'Lapor Temuan', 'Klaim & Verifikasi', 'Serah Terima'];
 
     $selotip = ['', 'tape--amber', 'tape--olive', ''];
 
@@ -54,16 +54,13 @@
         ['ikon' => 'icon-catatan', 'warna' => '', 'judul' => 'Setiap serah terima tercatat', 'teks' => 'Identitas pengambil, foto serah terima, dan riwayat status disimpan sebagai bukti yang bisa dipertanggungjawabkan.'],
     ];
 
-    // Link ke halaman tim backend. Selama route belum ada, tombol menuju section di halaman ini.
-    $url = [
-        'masuk' => Route::has('login') ? route('login') : null,
-        'katalog' => Route::has('items.index') ? route('items.index') : '#kategori',
-        'lapor_kehilangan' => Route::has('items.create') ? route('items.create', ['type' => 'lost']) : '#cara-kerja',
-        'lapor_temuan' => Route::has('items.create') ? route('items.create', ['type' => 'found']) : '#layanan-pj',
-    ];
+    // TODO tim backend: ganti null dengan route('...') setelah route pendaftaran ada.
+    $urlDaftar = null;
 @endphp
 
 @section('content')
+    @include('partials.landing-icons')
+
     {{-- HERO --}}
     <section class="hero" aria-labelledby="judul-hero">
         <div class="hero__decor" aria-hidden="true">
@@ -85,16 +82,17 @@
             </h1>
             <p class="hero__text">Satu tempat untuk melaporkan barang hilang, melaporkan barang temuan, dan mengembalikannya ke pemilik yang sah, tanpa harus menyebar info di banyak grup chat.</p>
 
+            {{-- TODO tim backend: sementara menuju section di halaman ini, ganti dengan route('...') --}}
             <div class="hero__actions">
-                <a class="btn btn--primary" href="{{ $url['katalog'] }}">
+                <a class="btn btn--primary" href="#kategori">
                     <svg class="icon" aria-hidden="true"><use href="#icon-cari" /></svg>
                     Cari Barang
                 </a>
-                <a class="btn btn--secondary" href="{{ $url['lapor_kehilangan'] }}">
+                <a class="btn btn--secondary" href="#cara-kerja">
                     <svg class="icon" aria-hidden="true"><use href="#icon-lapor" /></svg>
                     Lapor Kehilangan
                 </a>
-                <a class="btn btn--olive" href="{{ $url['lapor_temuan'] }}">
+                <a class="btn btn--olive" href="#layanan-pj">
                     <svg class="icon" aria-hidden="true"><use href="#icon-kamera" /></svg>
                     Lapor Temuan
                 </a>
@@ -355,8 +353,8 @@
                 <span class="cta__line">Atau baru nemu sesuatu?</span>
             </h2>
             <p class="cta__text">Mulai dari sini. Setiap langkahnya tercatat, dan datamu tetap terlindungi.</p>
-            <a class="btn btn--plain"
-                @if ($url['masuk']) href="{{ $url['masuk'] }}" @else role="link" aria-disabled="true" title="Segera hadir" @endif>Masuk dengan akun UPNVJ</a>
+            <a class="btn btn--plain btn--wide"
+                @if ($urlDaftar) href="{{ $urlDaftar }}" @else role="link" aria-disabled="true" title="Segera hadir" @endif>Mulai</a>
         </div>
     </section>
 @endsection
