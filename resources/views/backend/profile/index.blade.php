@@ -310,7 +310,7 @@
                             <h3 class="profile-history__heading">Riwayat Klaim Saya ({{ $claims->count() }})</h3>
                             <div class="profile-history__list">
                                 @forelse ($claims as $claim)
-                                    <a href="{{ route('items.show', $claim->item) }}" class="profile-history__item">
+                                    <a href="{{ route('claims.show', $claim) }}" class="profile-history__item">
                                         <span>{{ $claim->item->title }}</span>
                                         <span class="profile-history__badge">{{ $claim->status }}</span>
                                     </a>

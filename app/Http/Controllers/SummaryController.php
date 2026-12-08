@@ -3,13 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Claim;
+use App\Models\Comment;
 use App\Models\Item;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Halaman "Laporan Saya" (Figma: "07 — Laporan Saya").
- * Menampilkan semua barang hilang dan temuan yang pernah dilaporkan user yang sedang login.
+ * Halaman "Laporan Saya" & Ringkasan Statistik (Figma: "07 — Laporan Saya").
+ * Menampilkan laporan milik user yang sedang login sekaligus agregat Eloquent (count, avg, min, max).
  */
 class SummaryController extends Controller
 {
@@ -39,6 +41,44 @@ class SummaryController extends Controller
             ->sortBy('created_at', SORT_REGULAR, $urut === 'terbaru')
             ->values();
 
-        return view('summary.index', compact('daftar', 'jumlah', 'tipe', 'urut'));
+        // Agregat Eloquent global (count, avg, min, max)
+        $totalItems = Item::count();
+        $avgEstimatedValue = Item::avg('estimated_value');
+        $minEstimatedValue = Item::min('estimated_value');
+        $maxEstimatedValue = Item::max('estimated_value');
+
+        $lostCount = Item::lost()->count();
+        $foundCount = Item::found()->count();
+        $openCount = Item::open()->count();
+        $resolvedCount = Item::where('status', Item::STATUS_RESOLVED)->count();
+
+        $totalUsers = User::count();
+        $totalClaims = Claim::count();
+        $totalComments = Comment::count();
+
+        $byCategory = Item::query()
+            ->selectRaw('category, COUNT(*) as total, AVG(estimated_value) as avg_value, MIN(estimated_value) as min_value, MAX(estimated_value) as max_value')
+            ->groupBy('category')
+            ->orderByDesc('total')
+            ->get();
+
+        return view('summary.index', [
+            'daftar' => $daftar,
+            'jumlah' => $jumlah,
+            'tipe' => $tipe,
+            'urut' => $urut,
+            'totalItems' => $totalItems,
+            'avgEstimatedValue' => $avgEstimatedValue !== null ? (float) $avgEstimatedValue : null,
+            'minEstimatedValue' => $minEstimatedValue !== null ? (int) $minEstimatedValue : null,
+            'maxEstimatedValue' => $maxEstimatedValue !== null ? (int) $maxEstimatedValue : null,
+            'lostCount' => $lostCount,
+            'foundCount' => $foundCount,
+            'openCount' => $openCount,
+            'resolvedCount' => $resolvedCount,
+            'totalUsers' => $totalUsers,
+            'totalClaims' => $totalClaims,
+            'totalComments' => $totalComments,
+            'byCategory' => $byCategory,
+        ]);
     }
 }

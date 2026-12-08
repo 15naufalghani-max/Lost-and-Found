@@ -11,10 +11,16 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_login_page_renders_and_register_is_removed(): void
+    public function test_login_page_renders_and_register_routes_are_disabled(): void
     {
         $this->get('/login')->assertOk();
         $this->get('/register')->assertNotFound();
+        $this->post('/register', [
+            'name' => 'Kenny Pandia',
+            'email' => '2510512027@mahasiswa.upnvj.ac.id',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertNotFound();
     }
 
     public function test_unverified_user_cannot_create_item_until_email_verified(): void

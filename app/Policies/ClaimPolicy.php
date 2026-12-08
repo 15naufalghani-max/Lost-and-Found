@@ -8,38 +8,66 @@ use App\Models\User;
 
 class ClaimPolicy
 {
-    public function viewAnyAdmin(User $user): bool
+    public function canVerifyItem(User $user, Item $item): bool
     {
-        return $this->isAdmin($user);
+        return $user->id === $item->user_id;
+    }
+
+    public function create(User $user, Item $item): bool
+    {
+        if ($user->id === $item->user_id) {
+            return false;
+        }
+
+        if ($item->type !== Item::TYPE_FOUND || $item->status !== Item::STATUS_OPEN) {
+            return false;
+        }
+
+        if ($item->isExpired()) {
+            return false;
+        }
+
+        $hasApprovedClaim = $item->claims()
+            ->whereIn('status', [Claim::STATUS_APPROVED, Claim::STATUS_PICKED_UP])
+            ->exists();
+
+        if ($hasApprovedClaim) {
+            return false;
+        }
+
+        $userClaims = $item->claims()->where('user_id', $user->id)->get();
+
+        if ($userClaims->count() >= Claim::MAX_ATTEMPTS) {
+            return false;
+        }
+
+        $hasActiveUserClaim = $userClaims->contains(
+            fn (Claim $c) => in_array($c->status, [
+                Claim::STATUS_PENDING,
+                Claim::STATUS_APPROVED,
+                Claim::STATUS_PICKED_UP,
+            ], true)
+        );
+
+        return ! $hasActiveUserClaim;
     }
 
     public function view(User $user, Claim $claim): bool
     {
-        return $user->id === $claim->user_id
-            || $this->review($user, $claim);
-    }
-
-    /**
-     * Otorisasi verifikasi klaim (Approve / Reject / Pickup).
-     *
-     * SKEMA UTAMA (Aktif): Verifikasi Ganda (Pemilik Postingan Barang Temuan ATAU Admin/PJ).
-     *
-     * RANCANGAN BACKUP (Jika tim tidak sepakat verifikasi ganda, ganti isi return menjadi salah satu):
-     * - Backup A (Hanya Pemilik Postingan):
-     *   return $user->id === $claim->item->user_id;
-     * - Backup B (Hanya Admin / Petugas PJ):
-     *   return $this->isAdmin($user);
-     */
-    public function review(User $user, Claim $claim): bool
-    {
-        return $user->id === $claim->item->user_id
-            || $this->isAdmin($user);
+        return $user->id === $claim->user_id || $this->review($user, $claim);
     }
 
     public function cancel(User $user, Claim $claim): bool
     {
-        return $user->id === $claim->user_id
-            && $claim->status === Claim::STATUS_PENDING;
+        return $user->id === $claim->user_id && $claim->status === Claim::STATUS_PENDING;
+    }
+
+    /**
+     * Verifikasi klaim hanya dapat dilakukan oleh pemilik postingan barang temuan.
+     */
+    public function review(User $user, Claim $claim): bool
+    {
+        return $this->canVerifyItem($user, $claim->item);
     }
 
     public function pickup(User $user, Claim $claim): bool
@@ -49,14 +77,13 @@ class ClaimPolicy
             && $claim->picked_up_at === null;
     }
 
-    public function markItemFound(User $user, Item $item): bool
+    public function viewProof(User $user, Claim $claim): bool
     {
-        return $user->id === $item->user_id
-            || $this->isAdmin($user);
+        return $user->id === $claim->user_id || $this->review($user, $claim);
     }
 
-    private function isAdmin(User $user): bool
+    public function markItemFound(User $user, Item $item): bool
     {
-        return ($user->role ?? 'student') === 'admin';
+        return $this->canVerifyItem($user, $item);
     }
 }
