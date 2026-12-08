@@ -17,7 +17,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Data navigasi untuk navbar dan footer (milik Kenzia, lihat tabel pembagian tugas).
+        // Data navigasi untuk navbar dan footer (milik Kenzia).
         // Hanya memakai route dari kontrak: home, items.index, items.create, summary.index,
         // profile.index, login, register, logout.
         // Route yang belum ada bernilai null: link tetap tampil, tetapi belum bisa diklik.
@@ -28,10 +28,8 @@ class AppServiceProvider extends ServiceProvider
             'layouts.footer-app',
         ], function ($view) {
             $rute = fn (string $nama, array $parameter = []) => Route::has($nama) ? route($nama, $parameter) : null;
-
             $home = $rute('home') ?? url('/');
             $section = rtrim($home, '/').'/#'; // contoh: http://.../#cara-kerja
-            $user = auth()->user();
 
             $nav = [
                 'home' => $home,
@@ -63,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
                 ['label' => 'Katalog', 'url' => $nav['katalog'], 'aktif' => request()->routeIs('items.index')],
                 ['label' => 'Laporan Saya', 'url' => $nav['laporan_saya'], 'aktif' => request()->routeIs('summary.*')],
             ];
+
             $footerTamu = [
                 'Jelajahi' => [
                     ['label' => 'Cara Kerja', 'url' => $section.'cara-kerja'],

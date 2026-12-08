@@ -132,7 +132,7 @@ class AuthTest extends TestCase
         $this->post('/login', [
             'email' => '2510512027@mahasiswa.upnvj.ac.id',
             'password' => 'password',
-        ])->assertRedirect(route('items.index'));
+        ])->assertRedirect(route('home'));
 
         $this->assertAuthenticatedAs($student);
 
@@ -142,7 +142,7 @@ class AuthTest extends TestCase
         $this->post('/login', [
             'email' => 'dosen.fik@dosen.upnvj.ac.id',
             'password' => 'password',
-        ])->assertRedirect(route('items.index'));
+        ])->assertRedirect(route('home'));
 
         $this->assertAuthenticatedAs($dosen);
     }
