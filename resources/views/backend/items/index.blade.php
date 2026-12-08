@@ -135,7 +135,7 @@
                 @endforeach
             </section>
 
-            {{ $items->withQueryString()->links('pagination.catalogue') }}
+            {{ $items->withQueryString()->links('paginations.catalogue') }}
         @endif
 
         {{-- Info tambahan cuma muncul saat pengguna membuka tab kehilangan. --}}
