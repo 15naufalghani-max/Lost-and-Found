@@ -25,12 +25,8 @@ class ItemController extends Controller
             'search', 'q', 'type', 'tab', 'category', 'location', 'status', 'date_from', 'date_to',
         ]);
 
-        // Katalog selalu memisahkan barang temuan dan pengumuman kehilangan (Figma "05 — Katalog").
-        // Tanpa pilihan tab, yang tampil adalah Barang Temuan.
         $requestedType = (string) ($filters['type'] ?? $filters['tab'] ?? '');
-        $tab = in_array($requestedType, Item::TYPES, true) ? $requestedType : Item::TYPE_FOUND;
-        $filters['type'] = $tab;
-        unset($filters['tab']);
+        $tab = in_array($requestedType, Item::TYPES, true) ? $requestedType : 'all';
 
         $items = Item::with('user')
             ->filter($filters)
@@ -40,6 +36,7 @@ class ItemController extends Controller
 
         $countFilters = array_diff_key($filters, ['type' => true, 'tab' => true]);
         $counts = [
+            'all' => Item::query()->filter($countFilters)->count(),
             'found' => Item::query()->filter(array_merge($countFilters, ['type' => Item::TYPE_FOUND]))->count(),
             'lost' => Item::query()->filter(array_merge($countFilters, ['type' => Item::TYPE_LOST]))->count(),
         ];

@@ -31,7 +31,18 @@ document.querySelectorAll('[data-counter]').forEach((counter) => {
     update();
 });
 
-// 3. Galeri foto di halaman detail: klik thumbnail buat ganti foto utama.
+// 3. Upload foto: tampilkan berapa foto yang dipilih (maks. 3).
+document.querySelectorAll('input[data-upload]').forEach((input) => {
+    const label = input.closest('label')?.querySelector('[data-upload-label]');
+    if (!label) return;
+
+    input.addEventListener('change', () => {
+        const total = input.files.length;
+        label.textContent = total === 0 ? 'Tambah foto' : `${total} foto dipilih`;
+    });
+});
+
+// 4. Galeri foto di halaman detail: klik thumbnail buat ganti foto utama.
 const mainPhoto = document.querySelector('[data-gallery-main]');
 
 if (mainPhoto) {

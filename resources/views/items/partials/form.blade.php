@@ -113,17 +113,23 @@
         <h2 class="it-section__title"><span class="it-section__no">3</span> Foto barang</h2>
 
         <div class="it-field">
-            <span class="it-label" id="photos-label">{{ $isFound ? 'Foto barang temuan' : 'Foto barang' }} @if ($isFound)<span class="it-req" aria-hidden="true">*</span>@else<span class="it-optional">(opsional)</span>@endif</span>
-            @include('partials.unggah-foto', [
-                'nama' => 'photos',
-                'id' => 'photos',
-                'label' => 'photos-label',
-                'foto' => $currentPhotos,
-                'galat' => $photoError,
-                'info' => 'JPG/PNG, maks. 2 MB per foto, hingga 3 foto. '
-                    . ($isFound ? 'Wajib untuk barang temuan.' : 'Kalau punya, foto membantu orang mengenali barangmu.')
-                    . ($isEdit && $currentPhotos->isNotEmpty() ? ' Unggah foto baru kalau mau mengganti.' : ''),
-            ])
+            <span class="it-label">{{ $isFound ? 'Foto barang temuan' : 'Foto barang' }} @if ($isFound)<span class="it-req" aria-hidden="true">*</span>@else<span class="it-optional">(opsional)</span>@endif</span>
+            <div class="it-upload-row">
+                @foreach ($currentPhotos as $path)
+                    <img class="it-upload-thumb" src="{{ asset('storage/' . $path) }}" alt="Foto yang sudah diunggah">
+                @endforeach
+                <label class="it-upload @if ($photoError) is-invalid @endif">
+                    <input type="file" name="photos[]" multiple accept="image/png,image/jpeg" data-upload>
+                    @include('items.partials.icon', ['name' => 'plus', 'class' => 'it-icon'])
+                    <span data-upload-label>Tambah foto</span>
+                </label>
+            </div>
+            <p class="it-help">
+                JPG/PNG, maks. 2 MB per foto, hingga 3 foto.
+                @if ($isFound) Wajib untuk barang temuan. @else Kalau punya, foto membantu orang mengenali barangmu. @endif
+                @if ($isEdit && $currentPhotos->isNotEmpty()) Unggah foto baru kalau mau mengganti. @endif
+            </p>
+            @if ($photoError) <p class="it-error" role="alert">{{ $photoError }}</p> @endif
         </div>
 
         <p class="it-alert it-alert--info" role="note">
