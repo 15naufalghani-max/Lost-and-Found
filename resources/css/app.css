@@ -1842,6 +1842,7 @@ a[aria-disabled='true'] {
     }
 }
 
+@import './search-filter.css';
 .found-wrapper {
     margin: var(--space-4) 0;
     font-family: 'Poppins', sans-serif;
