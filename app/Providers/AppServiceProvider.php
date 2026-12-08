@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Services\Matching\GeminiMatchProvider;
 use App\Services\Matching\MatchProvider;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
