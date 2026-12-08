@@ -18,6 +18,10 @@ return new class extends Migration
             if (! Schema::hasColumn('claims', 'contact_value')) {
                 $table->string('contact_value', 100)->nullable()->after('contact_type');
             }
+            if (! Schema::hasColumn('claims', 'reviewed_by')) {
+                $table->foreignId('reviewed_by')->nullable()->after('rejection_reason')
+                    ->constrained('users')->nullOnDelete();
+            }
             if (! Schema::hasColumn('claims', 'picked_up_by')) {
                 $table->foreignId('picked_up_by')->nullable()->after('picked_up_at')
                     ->constrained('users')->nullOnDelete();
@@ -28,18 +32,20 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('claims', function (Blueprint $table) {
+            if (Schema::hasColumn('claims', 'picked_up_by')) {
+                $table->dropConstrainedForeignId('picked_up_by');
+            }
+            if (Schema::hasColumn('claims', 'reviewed_by')) {
+                $table->dropConstrainedForeignId('reviewed_by');
+            }
+
             $columns = array_filter(
-                ['proof_images', 'contact_type', 'contact_value', 'picked_up_by'],
+                ['proof_images', 'contact_type', 'contact_value'],
                 fn (string $col) => Schema::hasColumn('claims', $col)
             );
+
             if ($columns !== []) {
-                if (in_array('picked_up_by', $columns, true)) {
-                    $table->dropConstrainedForeignId('picked_up_by');
-                    $columns = array_diff($columns, ['picked_up_by']);
-                }
-                if ($columns !== []) {
-                    $table->dropColumn($columns);
-                }
+                $table->dropColumn($columns);
             }
         });
     }

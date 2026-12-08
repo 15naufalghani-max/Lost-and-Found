@@ -8,9 +8,19 @@ use App\Models\User;
 
 class ClaimPolicy
 {
-    public function isVerifier(User $user): bool
+    public function isStaffVerifier(User $user): bool
     {
         return in_array(mb_strtolower((string) ($user->role ?? '')), ['admin', 'pj'], true);
+    }
+
+    public function canVerifyItem(User $user, Item $item): bool
+    {
+        return $user->id === $item->user_id || $this->isStaffVerifier($user);
+    }
+
+    public function viewAnyAdmin(User $user): bool
+    {
+        return $this->isStaffVerifier($user);
     }
 
     public function create(User $user, Item $item): bool
@@ -23,11 +33,10 @@ class ClaimPolicy
             return false;
         }
 
-        if (method_exists($item, 'isExpired') && $item->isExpired()) {
+        if ($item->isExpired()) {
             return false;
         }
 
-        // Jika sudah ada klaim lain yang disetujui pada barang ini, tutup pengajuan klaim baru
         $hasApprovedClaim = $item->claims()
             ->whereIn('status', [Claim::STATUS_APPROVED, Claim::STATUS_PICKED_UP])
             ->exists();
@@ -36,19 +45,26 @@ class ClaimPolicy
             return false;
         }
 
-        // Cegah duplikasi jika user masih punya klaim aktif (pending/approved);
-        // Izinkan jika klaim sebelumnya ditolak ("Ajukan klaim lagi")
-        $hasActiveUserClaim = $item->claims()
-            ->where('user_id', $user->id)
-            ->whereIn('status', [Claim::STATUS_PENDING, Claim::STATUS_APPROVED, Claim::STATUS_PICKED_UP])
-            ->exists();
+        $userClaims = $item->claims()->where('user_id', $user->id)->get();
+
+        if ($userClaims->count() >= Claim::MAX_ATTEMPTS) {
+            return false;
+        }
+
+        $hasActiveUserClaim = $userClaims->contains(
+            fn (Claim $c) => in_array($c->status, [
+                Claim::STATUS_PENDING,
+                Claim::STATUS_APPROVED,
+                Claim::STATUS_PICKED_UP,
+            ], true)
+        );
 
         return ! $hasActiveUserClaim;
     }
 
     public function view(User $user, Claim $claim): bool
     {
-        return $user->id === $claim->user_id || $this->isVerifier($user);
+        return $user->id === $claim->user_id || $this->review($user, $claim);
     }
 
     public function cancel(User $user, Claim $claim): bool
@@ -56,13 +72,28 @@ class ClaimPolicy
         return $user->id === $claim->user_id && $claim->status === Claim::STATUS_PENDING;
     }
 
+    /**
+     * Verifikasi klaim dapat dilakukan oleh Pemilik Postingan Barang Temuan ATAU Admin/PJ.
+     */
     public function review(User $user, Claim $claim): bool
     {
-        return $this->isVerifier($user);
+        return $this->canVerifyItem($user, $claim->item);
+    }
+
+    public function pickup(User $user, Claim $claim): bool
+    {
+        return $this->review($user, $claim)
+            && $claim->status === Claim::STATUS_APPROVED
+            && $claim->picked_up_at === null;
     }
 
     public function viewProof(User $user, Claim $claim): bool
     {
-        return $user->id === $claim->user_id || $this->isVerifier($user);
+        return $user->id === $claim->user_id || $this->review($user, $claim);
+    }
+
+    public function markItemFound(User $user, Item $item): bool
+    {
+        return $this->canVerifyItem($user, $item);
     }
 }

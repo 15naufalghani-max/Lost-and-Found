@@ -2,19 +2,42 @@
 
 namespace App\Models;
 
+use Database\Factories\ClaimFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Claim extends Model
 {
+    /** @use HasFactory<ClaimFactory> */
     use HasFactory;
 
+    public const MAX_ATTEMPTS = 3;
+
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_APPROVED = 'approved';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_PICKED_UP = 'picked_up';
 
+    public const STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_APPROVED,
+        self::STATUS_REJECTED,
+        self::STATUS_PICKED_UP,
+    ];
+
+    protected $table = 'claims';
+
+    protected $primaryKey = 'id';
+
+    public $timestamps = true;
+
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'item_id',
         'user_id',
@@ -33,6 +56,9 @@ class Claim extends Model
         'picked_up_by',
     ];
 
+    /**
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [
@@ -64,21 +90,20 @@ class Claim extends Model
 
     /**
      * Mengembalikan daftar seluruh path foto bukti (kompatibel dengan kolom lama proof_image).
+     *
+     * @return list<string>
      */
     public function getAllProofImagesAttribute(): array
     {
-        $images = is_array($this->proof_images) ? array_values(array_filter($this->proof_images)) : [];
+        $images = is_array($this->proof_images)
+            ? array_values(array_filter($this->proof_images))
+            : [];
 
         if ($images === [] && ! empty($this->proof_image)) {
             $images[] = $this->proof_image;
         }
 
         return $images;
-    }
-
-    public function isPickedUp(): bool
-    {
-        return $this->status === self::STATUS_PICKED_UP || $this->picked_up_at !== null;
     }
 
     public function isPending(): bool
@@ -96,6 +121,11 @@ class Claim extends Model
         return $this->status === self::STATUS_REJECTED;
     }
 
+    public function isPickedUp(): bool
+    {
+        return $this->status === self::STATUS_PICKED_UP || $this->picked_up_at !== null;
+    }
+
     public static function generateClaimCode(int $id): string
     {
         return 'KLM-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
@@ -103,12 +133,19 @@ class Claim extends Model
 
     public static function matchesSecretAnswer(?string $submitted, ?string $expected): bool
     {
-        if (! $submitted || ! $expected) {
+        $normalizedExpected = self::normalizeText((string) $expected);
+        $normalizedSubmitted = self::normalizeText((string) $submitted);
+
+        if ($normalizedExpected === '' || $normalizedSubmitted === '') {
             return false;
         }
 
-        $normalize = static fn (string $v): string => preg_replace('/\s+/', ' ', mb_strtolower(trim($v))) ?? '';
+        return $normalizedSubmitted === $normalizedExpected
+            || str_contains($normalizedSubmitted, $normalizedExpected);
+    }
 
-        return $normalize($submitted) === $normalize($expected);
+    private static function normalizeText(string $value): string
+    {
+        return preg_replace('/\s+/u', ' ', mb_strtolower(trim($value))) ?? '';
     }
 }
