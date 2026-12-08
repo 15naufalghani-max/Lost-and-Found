@@ -64,6 +64,10 @@
 @endphp
 
 @section('content')
+    {{-- Sudah login: tampilkan Beranda (resources/views/beranda.blade.php). Belum login: landing page di bawah. --}}
+    @auth
+        @include('beranda')
+    @else
     {{-- HERO --}}
     <section class="hero" aria-labelledby="judul-hero">
         <div class="hero__decor" aria-hidden="true">
@@ -359,4 +363,5 @@
                 @if ($url['masuk']) href="{{ $url['masuk'] }}" @else role="link" aria-disabled="true" title="Segera hadir" @endif>Masuk dengan akun UPNVJ</a>
         </div>
     </section>
+    @endauth
 @endsection
