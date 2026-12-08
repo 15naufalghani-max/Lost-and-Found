@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 {{-- Dipanggil di items/show: @include('partials.smart-matches', ['matches' => $matches]) --}}
 @if (isset($item) && auth()->id() === $item->user_id && $item->type === \App\Models\Item::TYPE_LOST && isset($matches) && $matches->isNotEmpty())
     <section class="card" aria-labelledby="judul-smart-match" style="padding: var(--space-6); margin-top: var(--space-6); background: var(--peach-50); box-shadow: var(--shadow-card); font-family: var(--font-ui); color: var(--ink);">
@@ -56,4 +57,25 @@
             @endforeach
         </div>
     </section>
+=======
+{{-- Input: $matches (Collection dari SmartMatchService::matchesFor) --}}
+@if (isset($matches) && $matches->isNotEmpty())
+    <div class="bg-white rounded-xl border border-emerald-200 p-6">
+        <h2 class="font-semibold text-emerald-900">Rekomendasi Barang Cocok (Smart Matching)</h2>
+        <div class="mt-3 space-y-2">
+            @foreach ($matches as $m)
+                @php($band = $m['score'] >= 70 ? 'Tinggi' : ($m['score'] >= 40 ? 'Sedang' : 'Rendah'))
+                <a href="{{ route('items.show', $m['item']) }}" class="block rounded-lg border border-slate-200 p-3 hover:border-emerald-400">
+                    <div class="flex justify-between text-sm font-medium">
+                        <span>{{ $m['item']->title }}</span>
+                        <span class="text-emerald-700">{{ $band }} ({{ $m['score'] }}%)</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">
+                        {{ $m['reason'] }} · {{ $m['source'] === 'ai' ? 'dinilai AI' : 'kecocokan kata kunci' }}
+                    </p>
+                </a>
+            @endforeach
+        </div>
+    </div>
+>>>>>>> abe5959 (Mengembalikan folder resources/views/partials)
 @endif

@@ -26,7 +26,6 @@
 
         <div class="site-footer__bottom">
             <p>© {{ date('Y') }} SEEKLY · Fakultas Ilmu Komputer UPNVJ</p>
-            <p>Waktu ditampilkan dalam WIB</p>
         </div>
     </div>
 </footer>
