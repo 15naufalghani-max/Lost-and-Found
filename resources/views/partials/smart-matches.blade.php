@@ -1,5 +1,5 @@
 {{-- Dipanggil di items/show: @include('partials.smart-matches', ['matches' => $matches]) --}}
-@if (isset($item) && auth()->id() === $item->user_id && $item->type === \App\Models\Item::TYPE_LOST && isset($matches) && $matches->isNotEmpty())
+@if (isset($item) && auth()->check() && $item->type === \App\Models\Item::TYPE_LOST && isset($matches) && $matches->isNotEmpty())
     <section class="card space-y-4" aria-labelledby="judul-smart-match"
         style="padding: var(--space-6); margin-top: var(--space-6); background: var(--peach-50); box-shadow: var(--shadow-card);">
         <div>
@@ -44,12 +44,14 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
-                        <form method="POST" action="{{ route('matches.dismiss', [$item, $m['item']]) }}">
-                            @csrf
-                            <button type="submit" class="btn btn--plain btn--small cursor-pointer">
-                                Tidak sesuai
-                            </button>
-                        </form>
+                        @if (auth()->id() === $item->user_id)
+                            <form method="POST" action="{{ route('matches.dismiss', [$item, $m['item']]) }}">
+                                @csrf
+                                <button type="submit" class="btn btn--plain btn--small cursor-pointer">
+                                    Tidak sesuai
+                                </button>
+                            </form>
+                        @endif
                         <a href="{{ route('items.show', $m['item']) }}" class="claim-btn">
                             Cek &amp; Ajukan Klaim
                         </a>

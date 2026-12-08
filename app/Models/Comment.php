@@ -12,6 +12,12 @@ class Comment extends Model
     /** @use HasFactory<CommentFactory> */
     use HasFactory;
 
+    protected $table = 'comments';
+
+    protected $primaryKey = 'id';
+
+    public $timestamps = true;
+
     /**
      * @var list<string>
      */

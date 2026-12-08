@@ -11,8 +11,8 @@
     $statusMap = [
         'open' => $open, 'active' => $open, 'available' => $open, 'searching' => $open,
         'pending_pickup' => $pending, 'claim_closed' => $pending, 'handover' => $pending,
-        'returned' => $done, 'done' => $done, 'completed' => $done,
-        'archived' => $closed, 'expired' => $closed,
+        'resolved' => $done, 'returned' => $done, 'done' => $done, 'completed' => $done,
+        'closed' => $closed, 'archived' => $closed, 'expired' => $closed,
     ];
 
     $raw = (string) ($item->status ?? '');

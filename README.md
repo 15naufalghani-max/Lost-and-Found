@@ -2,7 +2,7 @@
 Final project for Web Programming — Information Systems, UPNVJ.
 An application for tracking students lost item and gave back their lost item.
 ## Requirements
-- PHP 8.3 or newer
+- PHP 8.2 or newer
 - Composer
 - MySQL (XAMPP)
 ## Running it from scratch
@@ -16,6 +16,11 @@ An application for tracking students lost item and gave back their lost item.
 8. `php artisan migrate:fresh --seed`
 9. `php artisan storage:link`
 10. `php artisan serve`, lalu buka http://127.0.0.1:8000
+
+## Akun Demo, Google SSO, dan Ringkasan
+- **Login Demo (Email & Kata Sandi):** Seeder membuat 34 akun demo (termasuk `dosen@dosen.upnvj.ac.id` dan `2510512001@mahasiswa.upnvj.ac.id`) dengan kata sandi default `password` (dapat diubah via `SEED_DEMO_PASSWORD` di `.env`). Tidak ada peran admin terpisah; persetujuan klaim dilakukan langsung oleh pemilik postingan.
+- **Google SSO (Opsional):** Jika ingin mengaktifkan tombol login Google, isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan `GOOGLE_REDIRECT_URI` hanya di file `.env` lokal (jangan pernah di-commit ke `.env.example` atau Git). Akun Google harus sudah terdaftar di tabel `users`.
+- **Halaman Ringkasan:** Buka `/summary` untuk melihat statistik agregat Eloquent (`count`, `avg`, `min`, `max` perkiraan nilai barang) dan rekap per kategori.
 ## Konfigurasi AI (opsional)
 Fitur Smart Matching berjalan tanpa API key (memakai pencocokan kata kunci lokal). Untuk mengaktifkan AI:
 1. Buat API key di Google AI Studio.

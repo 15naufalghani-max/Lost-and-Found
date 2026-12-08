@@ -18,8 +18,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Data navigasi untuk navbar dan footer (milik Kenzia, lihat tabel pembagian tugas).
-        // Hanya memakai route dari kontrak: home, items.index, items.create, summary.index,
-        // profile.index, admin.claims.index, login, logout.
         // Route yang belum ada bernilai null: link tetap tampil, tetapi belum bisa diklik.
         View::composer([
             'layouts.navbar-tamu',
@@ -30,8 +28,7 @@ class AppServiceProvider extends ServiceProvider
             $rute = fn (string $nama, array $parameter = []) => Route::has($nama) ? route($nama, $parameter) : null;
 
             $home = $rute('home') ?? url('/');
-            $section = rtrim($home, '/').'/#'; // contoh: http://.../#cara-kerja
-            $user = auth()->user();
+            $section = rtrim($home, '/').'/#';
 
             $nav = [
                 'home' => $home,
@@ -40,15 +37,12 @@ class AppServiceProvider extends ServiceProvider
                 'lapor_temuan' => $rute('items.create', ['type' => 'found']),
                 'laporan_saya' => $rute('summary.index'),
                 'profil' => $rute('profile.index'),
-                'panel_verifikasi' => $rute('admin.claims.index'),
+                'pengaturan' => $rute('settings.index'),
                 'masuk' => $rute('login'),
                 'keluar' => $rute('logout'),
-                // Belum ada di kontrak route, jadi belum bisa diklik.
                 'notifikasi' => null,
-                'pengaturan' => null,
             ];
 
-            // Landing page: link menuju section di halaman yang sama.
             $menuTamu = [
                 ['label' => 'Cara Kerja', 'url' => $section.'cara-kerja'],
                 ['label' => 'Katalog', 'url' => $section.'kategori'],
@@ -57,15 +51,11 @@ class AppServiceProvider extends ServiceProvider
                 ['label' => 'Layanan PJ', 'url' => $section.'layanan-pj'],
             ];
 
-            // Setelah login. Panel Verifikasi hanya untuk akun dengan role admin.
             $menuApp = [
                 ['label' => 'Beranda', 'url' => $nav['home'], 'aktif' => request()->routeIs('home')],
                 ['label' => 'Katalog', 'url' => $nav['katalog'], 'aktif' => request()->routeIs('items.index')],
                 ['label' => 'Laporan Saya', 'url' => $nav['laporan_saya'], 'aktif' => request()->routeIs('summary.*')],
             ];
-            if (($user?->role ?? null) === 'admin') {
-                $menuApp[] = ['label' => 'Panel Verifikasi', 'url' => $nav['panel_verifikasi'], 'aktif' => request()->routeIs('admin.claims.*')];
-            }
 
             $footerTamu = [
                 'Jelajahi' => [
