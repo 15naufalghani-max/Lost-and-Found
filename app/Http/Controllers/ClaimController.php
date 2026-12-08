@@ -114,7 +114,11 @@ class ClaimController extends Controller
             return $claim;
         });
 
-        $view = view()->exists('admin.claims.index') ? 'admin.claims.index' : 'backend.claims.index';
+        $view = match (true) {
+            view()->exists('admin.claims.index') => 'admin.claims.index',
+            view()->exists('claims.index') => 'claims.index',
+            default => 'backend.claims.index',
+        };
 
         return view($view, [
             'claims' => $claims,
