@@ -21,4 +21,15 @@ class KeywordMatcherTest extends TestCase
         $this->assertSame(80, $r[0]['score']);
         $this->assertSame(0, $r[1]['score']);
     }
+
+    public function test_common_words_do_not_create_a_match(): void
+    {
+        $d = Carbon::parse('2026-11-20');
+        $lost = new ItemSnapshot(0, 'Barang hilang di kantin', 'yang ada dengan saya', 'Kantin', $d);
+        $cand = new ItemSnapshot(1, 'Barang ditemukan', 'yang ada dengan dia', 'Parkiran', $d);
+
+        $r = (new KeywordMatcher)->score($lost, collect([$cand]));
+
+        $this->assertSame(0, $r[0]['score']);
+    }
 }

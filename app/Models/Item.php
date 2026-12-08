@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Item extends Model
@@ -25,12 +26,17 @@ class Item extends Model
 
     public const STATUS_OPEN = 'open';
 
+    public const STATUS_PENDING_PICKUP = 'pending_pickup';
+
     public const STATUS_RESOLVED = 'resolved';
+
+    public const STATUS_CLOSED = 'closed';
 
     public const STATUS_EXPIRED = 'expired';
 
     public const STATUSES = [
         self::STATUS_OPEN,
+        self::STATUS_PENDING_PICKUP,
         self::STATUS_RESOLVED,
         self::STATUS_EXPIRED,
     ];
@@ -121,9 +127,14 @@ class Item extends Model
         return $query->where('type', self::TYPE_FOUND);
     }
 
+    public function claimants(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'claims')
+            ->withPivot('id', 'answer', 'proof_image', 'status', 'reviewed_at')
+            ->withTimestamps();
+    }
+
     /**
-     * Filter items by keyword, type, category, location, and status.
-     *
      * @param array<string, mixed> $filters
      */
     public function scopeFilter(Builder $query, array $filters): Builder
@@ -150,9 +161,6 @@ class Item extends Model
             ->when(in_array($status, self::STATUSES, true), fn (Builder $q) => $q->where('status', $status));
     }
 
-    /**
-     * Transition any open items past their expires_at timestamp to expired.
-     */
     public static function expireOverdue(): int
     {
         return static::query()

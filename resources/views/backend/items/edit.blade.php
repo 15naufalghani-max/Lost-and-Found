@@ -1,52 +1,25 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit {{ $item->title }} — Lost & Found UPNVJ</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-slate-50 min-h-screen p-6 text-slate-800">
-    <div class="max-w-xl mx-auto bg-white rounded-xl border border-slate-200 p-6">
-        <h1 class="text-xl font-bold text-slate-900">Edit Laporan Barang</h1>
-        <form method="POST" action="{{ route('items.update', $item) }}" enctype="multipart/form-data" class="mt-4 space-y-4">
-            @csrf
-            @method('PUT')
-            <div>
-                <label class="block text-sm font-medium">Nama Barang</label>
-                <input name="title" value="{{ old('title', $item->title) }}" required class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
-                @error('title') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+@extends('layouts.app')
+
+@section('title', 'Ubah Laporan — SEEKLY')
+
+@section('content')
+@vite(['resources/css/items.css', 'resources/js/items.js'])
+
+@php $type = $item->type ?? 'lost'; @endphp
+
+<div class="it-page">
+    <main class="it-container it-main">
+        <a class="it-back" href="{{ route('items.show', $item) }}">← Kembali ke detail</a>
+
+        <span class="it-pill {{ $type === 'found' ? 'it-pill--found' : 'it-pill--lost' }}">Ubah laporan</span>
+        <h1 class="it-title">Ubah laporan</h1>
+
+        <div class="it-layout">
+            <div class="it-panel">
+                @include('items.partials.form', ['item' => $item, 'type' => $type])
             </div>
-            <div>
-                <label class="block text-sm font-medium">Jenis</label>
-                <select name="type" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
-                    @foreach ($types as $type)
-                        <option value="{{ $type }}" @selected(old('type', $item->type) === $type)>{{ ucfirst($type) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-sm font-medium">Kategori</label>
-                <select name="category" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
-                    @foreach ($categories as $category)
-                        <option value="{{ $category }}" @selected(old('category', $item->category) === $category)>{{ $category }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-sm font-medium">Lokasi</label>
-                <select name="location" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
-                    @foreach ($locations as $location)
-                        <option value="{{ $location }}" @selected(old('location', $item->location) === $location)>{{ $location }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-sm font-medium">Deskripsi</label>
-                <textarea name="description" rows="4" required class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">{{ old('description', $item->description) }}</textarea>
-            </div>
-            <button type="submit" class="rounded-lg bg-emerald-600 text-white px-4 py-2 text-sm font-medium">Simpan Perubahan</button>
-        </form>
-    </div>
-</body>
-</html>
+            @include('items.partials.form-aside', ['type' => $type])
+        </div>
+    </main>
+</div>
+@endsection

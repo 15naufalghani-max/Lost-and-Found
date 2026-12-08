@@ -1,131 +1,190 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $item->title }} — Lost & Found UPNVJ</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-slate-50 min-h-screen p-6 text-slate-800">
-    <div class="max-w-3xl mx-auto space-y-6">
-        <a href="{{ route('items.index') }}" class="text-sm text-emerald-700 hover:underline">&larr; Kembali ke Katalog</a>
+@extends('layouts.app')
+
+@php
+    $itemTitle = $item->title ?? $item->name ?? 'Detail Barang';
+    $itemDate  = $item->event_at ?? $item->occurred_at ?? null;
+    $isFound   = ($item->type ?? 'found') === 'found';
+
+    // Ambil foto barang dari photos, image, atau image_path agar kompatibel dengan seluruh modul tim.
+    $photos = collect($item->photos ?? [])->filter()->values();
+    if ($photos->isEmpty() && ! empty($item->image)) {
+        $photos = collect([$item->image]);
+    } elseif ($photos->isEmpty() && ! empty($item->image_path)) {
+        $photos = collect([$item->image_path]);
+    }
+
+    $fmt = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->locale('id')->translatedFormat('j M Y') : '–';
+
+    $location = trim(($item->location ?? '') . (! empty($item->location_detail) ? ', ' . $item->location_detail : ''));
+
+    // Pengumuman kehilangan aktif 30 hari. Kolom expires_at dipakai kalau ada.
+    $expires = $item->expires_at ?? ($item->created_at ? \Illuminate\Support\Carbon::parse($item->created_at)->addDays(30) : null);
+
+    $isOwner  = auth()->check() && auth()->id() === ($item->user_id ?? null);
+
+    // Cek dulu apakah route-nya sudah tersedia supaya halaman tetap bisa dibuka.
+    $has      = fn (string $name) => \Illuminate\Support\Facades\Route::has($name);
+    $closeUrl = $has('items.close') ? route('items.close', $item) : null;
+
+    if (auth()->check()) {
+        $item->loadMissing(['claims.user']);
+    }
+@endphp
+
+@section('title', $itemTitle . ' — SEEKLY')
+
+@section('content')
+@vite(['resources/css/items.css', 'resources/js/items.js'])
+
+<div class="it-page">
+    <main class="it-container it-main">
+        <a class="it-back" href="{{ route('items.index', ['tab' => $isFound ? 'found' : 'lost']) }}">← Kembali ke Katalog</a>
 
         @if (session('status'))
-            <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-700">
-                {{ session('status') }}
+            <div class="notice" style="margin-bottom: 1rem;">
+                <p>{{ session('status') }}</p>
             </div>
         @endif
+
         @if (session('error'))
-            <div class="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
-                {{ session('error') }}
+            <div class="notice" style="margin-bottom: 1rem; border-color: var(--error); background: #fef2f2; color: #991b1b;">
+                <p>{{ session('error') }}</p>
             </div>
         @endif
 
-        <div class="bg-white rounded-xl border border-slate-200 p-6">
-            <div class="flex items-center justify-between text-xs mb-2">
-                <span class="px-2 py-0.5 rounded-full bg-slate-100 font-medium">{{ strtoupper($item->type) }}</span>
-                <span class="text-slate-500">Status: {{ $item->status }}</span>
-            </div>
-            <h1 class="text-2xl font-bold text-slate-900">{{ $item->title }}</h1>
-            <p class="text-sm text-slate-500 mt-1">{{ $item->category }} &bull; {{ $item->location }} &bull; {{ $item->user->name }}</p>
-            <p class="mt-4 text-slate-700 whitespace-pre-line">{{ $item->description }}</p>
-
-            @auth
-                <div class="mt-6 flex flex-wrap gap-3">
-                    @if (auth()->id() === $item->user_id && $item->status === 'open')
-                        <form method="POST" action="{{ route('items.found', $item) }}">
-                            @csrf
-                            <button type="submit" class="rounded-lg bg-emerald-600 text-white px-4 py-2 text-sm font-medium">
-                                Tandai Found / Selesai
-                            </button>
-                        </form>
-                        <a href="{{ route('items.edit', $item) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium">Edit</a>
-                    @elseif (auth()->id() !== $item->user_id && $item->status === 'open')
-                        <a href="{{ route('claims.create', $item) }}" class="rounded-lg bg-sky-600 text-white px-4 py-2 text-sm font-medium">
-                            Ajukan Klaim
-                        </a>
+        <div class="it-detail">
+            {{-- Bagian foto utama dan foto-foto lainnya. --}}
+            <section class="it-gallery" aria-label="Foto barang">
+                <div class="it-gallery__main it-card__thumb it-card__thumb--{{ $isFound ? 'found' : 'lost' }}">
+                    @if ($photos->isNotEmpty())
+                        <img src="{{ asset('storage/' . $photos->first()) }}" alt="Foto {{ $itemTitle }}" data-gallery-main>
+                    @else
+                        <span class="it-sticker it-sticker--xl">@include('items.partials.icon', ['category' => $item->category, 'class' => 'it-icon it-icon--xl'])</span>
+                        <span class="it-card__nophoto">Tanpa foto</span>
                     @endif
                 </div>
-            @endauth
-        </div>
 
-        @if ($matches->isNotEmpty())
-            <div class="bg-white rounded-xl border border-emerald-200 p-6">
-                <h2 class="font-semibold text-emerald-900">Rekomendasi Barang Cocok (Smart Matching)</h2>
-                <div class="mt-3 space-y-2">
-                    @foreach ($matches as $m)
-                        <a href="{{ route('items.show', $m['item']) }}" class="block rounded-lg border border-slate-200 p-3 hover:border-emerald-400">
-                            <div class="flex justify-between text-sm font-medium">
-                                <span>{{ $m['item']->title }}</span>
-                                <span class="text-emerald-700">{{ $m['score'] }}% cocok</span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-1">{{ $m['reason'] }}</p>
-                        </a>
-                    @endforeach
+                @if ($photos->count() > 1)
+                    <div class="it-gallery__thumbs">
+                        @foreach ($photos as $i => $path)
+                            <button class="it-gallery__thumb {{ $i === 0 ? 'is-active' : '' }}" type="button" data-gallery-src="{{ asset('storage/' . $path) }}" aria-label="Lihat foto {{ $i + 1 }}">
+                                <img src="{{ asset('storage/' . $path) }}" alt="" loading="lazy">
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if ($photos->isNotEmpty())
+                    <p class="it-fineprint">Foto dari {{ $isFound ? 'penemu' : 'pembuat pengumuman' }} · {{ $photos->count() }} foto</p>
+                @endif
+            </section>
+
+            {{-- Info barang --}}
+            <article class="it-detail__info">
+                <div class="it-card__badges">
+                    <span class="it-badge it-badge--{{ $isFound ? 'found' : 'lost' }}">{{ $isFound ? 'Temuan' : 'Kehilangan' }}</span>
+                    @include('items.partials.status-badge', ['item' => $item])
                 </div>
-            </div>
-        @endif
 
-        @if (auth()->id() === $item->user_id && $item->claims->isNotEmpty())
-            <div class="bg-white rounded-xl border border-slate-200 p-6">
-                <h2 class="font-semibold text-slate-900">Daftar Klaim Masuk ({{ $item->claims->count() }})</h2>
-                <div class="mt-3 space-y-3">
-                    @foreach ($item->claims as $claim)
-                        <div class="border-t border-slate-100 pt-3 flex items-start justify-between gap-4">
-                            <div>
-                                <p class="text-sm font-medium">{{ $claim->user->name }} <span class="text-xs text-slate-500">({{ $claim->status }})</span></p>
-                                <p class="text-sm text-slate-700 mt-1">{{ $claim->answer }}</p>
-                            </div>
-                            @if ($claim->status === 'pending')
-                                <div class="flex gap-2">
-                                    <form method="POST" action="{{ route('claims.approve', $claim) }}">
-                                        @csrf
-                                        <button class="rounded bg-emerald-600 text-white px-3 py-1 text-xs">Setujui</button>
-                                    </form>
-                                    <form method="POST" action="{{ route('claims.reject', $claim) }}">
-                                        @csrf
-                                        <button class="rounded bg-red-600 text-white px-3 py-1 text-xs">Tolak</button>
-                                    </form>
-                                </div>
-                            @endif
-                        </div>
-                    @endforeach
+                <h1 class="it-title it-title--sm">{{ $itemTitle }}</h1>
+
+                <div class="it-infocards">
+                    <div class="it-infocard">
+                        <p class="it-eyebrow">Kategori</p>
+                        <p class="it-infocard__value">@include('items.partials.icon', ['category' => $item->category, 'class' => 'it-icon it-icon--sm']) {{ $item->category }}</p>
+                    </div>
+                    <div class="it-infocard">
+                        <p class="it-eyebrow">{{ $isFound ? 'Tanggal ditemukan' : 'Tanggal hilang' }}</p>
+                        <p class="it-infocard__value">@include('items.partials.icon', ['name' => 'calendar', 'class' => 'it-icon it-icon--sm']) {{ $fmt($itemDate) }}</p>
+                    </div>
+                    <div class="it-infocard it-infocard--wide">
+                        <p class="it-eyebrow">{{ $isFound ? 'Lokasi ditemukan' : 'Lokasi terakhir' }}</p>
+                        <p class="it-infocard__value">@include('items.partials.icon', ['name' => 'pin', 'class' => 'it-icon it-icon--sm']) {{ $location ?: '–' }}</p>
+                    </div>
                 </div>
-            </div>
-        @endif
 
-        <div class="bg-white rounded-xl border border-slate-200 p-6">
-            <h2 class="font-semibold text-slate-900">Komentar ({{ $item->comments->count() }})</h2>
-            @auth
-                <form method="POST" action="{{ route('comments.store', $item) }}" class="mt-3 space-y-2">
-                    @csrf
-                    <textarea name="body" rows="3" required placeholder="Tulis komentar..." class="w-full rounded-lg border px-3 py-2 text-sm"></textarea>
-                    @error('body') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
-                    <button type="submit" class="rounded-lg bg-emerald-600 text-white px-4 py-1.5 text-sm font-medium">Kirim Komentar</button>
-                </form>
-            @endauth
+                <p class="it-eyebrow it-eyebrow--space">Deskripsi publik</p>
+                <p class="it-text">{{ $item->description ?: 'Tidak ada deskripsi tambahan.' }}</p>
 
-            <div class="mt-4 space-y-3">
-                @forelse ($item->comments as $comment)
-                    <div class="border-t border-slate-100 pt-3 flex items-start justify-between gap-4">
-                        <div>
-                            <p class="text-sm font-medium text-slate-900">{{ $comment->user->name }}</p>
-                            <p class="text-sm text-slate-700 mt-0.5">{{ $comment->body }}</p>
-                            <p class="text-xs text-slate-400 mt-1">{{ $comment->created_at->diffForHumans() }}</p>
+                @if ($isOwner)
+                    {{-- Panel buat pemilik laporan --}}
+                    <section class="it-claim">
+                        <h2 class="it-claim__title">Laporan milikmu</h2>
+                        @unless ($isFound)
+                            <p>Barangnya sudah kembali lewat cara lain? Tutup laporan supaya tidak dicari orang lagi.</p>
+                        @endunless
+                        <div class="it-detail__actions">
+                            <a class="it-btn it-btn--ghost" href="{{ route('items.edit', $item) }}">Ubah laporan</a>
+                            @unless ($isFound)
+                                @if ($closeUrl)
+                                    <form method="POST" action="{{ $closeUrl }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button class="it-btn it-btn--ghost" type="submit">Tutup laporan</button>
+                                    </form>
+                                @else
+                                    <button class="it-btn it-btn--ghost" type="button" disabled>Tutup laporan</button>
+                                @endif
+                            @endunless
                         </div>
-                        @if (auth()->id() === $comment->user_id || auth()->id() === $item->user_id)
-                            <form method="POST" action="{{ route('comments.destroy', $comment) }}">
+                        @unless ($isFound)
+                            <p class="it-fineprint">Pengumuman aktif sampai {{ $fmt($expires) }}, lalu otomatis diarsipkan.</p>
+                            <p class="it-fineprint">Respons Found dan riwayat status hanya terlihat olehmu.</p>
+                        @endunless
+
+                        <details class="it-danger">
+                            <summary>Hapus laporan ini</summary>
+                            <p>Laporan yang dihapus tidak bisa dikembalikan.</p>
+                            <form method="POST" action="{{ route('items.destroy', $item) }}">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="text-xs text-red-600 hover:underline">Hapus</button>
+                                <button class="it-btn it-btn--danger" type="submit">Ya, hapus</button>
                             </form>
-                        @endif
-                    </div>
-                @empty
-                    <p class="text-sm text-slate-500">Belum ada komentar.</p>
-                @endforelse
-            </div>
+                        </details>
+                    </section>
+                @elseif ($isFound)
+                    {{-- Kalau barangnya temuan, tampilkan aksi klaim dinamis (ajukan / status / batalkan / kode klaim). --}}
+                    @auth
+                        @include('partials.claim-action', ['item' => $item])
+                    @else
+                        <section class="it-claim">
+                            <h2 class="it-claim__title">Ini barangmu?</h2>
+                            <p>Masuk dengan akun UPNVJ untuk menjawab pertanyaan verifikasi dan melampirkan bukti kepemilikan.</p>
+                            <a class="it-btn it-btn--primary" href="{{ route('login') }}">Masuk untuk Ajukan Klaim</a>
+                            @include('items.partials.pj-box', ['title' => 'Barang disimpan di PJ'])
+                        </section>
+                    @endauth
+                    <p class="it-fineprint">Nama dan kontak pelapor tidak ditampilkan.</p>
+                @else
+                    {{-- Kalau barangnya hilang, pengguna lain bisa ngasih tahu jika nemuin. --}}
+                    <section class="it-claim">
+                        <h2 class="it-claim__title">Kamu menemukan barang ini?</h2>
+                        <p>Kirim info secara privat ke pembuat pengumuman, lalu titipkan barangnya ke PJ. Info ini tidak tampil sebagai komentar publik.</p>
+                        <div class="it-detail__actions">
+                            @if (view()->exists('partials.found-button'))
+                                @include('partials.found-button', ['item' => $item])
+                            @else
+                                <button class="it-btn it-btn--primary" type="button" disabled>Saya Menemukan Barang Ini</button>
+                            @endif
+                            <a class="it-btn it-btn--ghost" href="#komentar">Tulis komentar</a>
+                        </div>
+                        @include('items.partials.pj-box', ['title' => 'Titipkan barangnya ke PJ'])
+                        <p class="it-fineprint">Pengumuman aktif sampai {{ $fmt($expires) }}, lalu otomatis diarsipkan.</p>
+                    </section>
+                    <p class="it-fineprint">Nama dan kontak pembuat pengumuman tidak ditampilkan.</p>
+                @endif
+            </article>
         </div>
-    </div>
-</body>
-</html>
+
+        {{-- Panel Verifikasi Klaim Masuk (tampil untuk pemilik laporan temuan atau Admin/PJ) --}}
+        @if ($isFound)
+            @include('partials.claim-review', ['item' => $item])
+        @endif
+
+        {{-- Bagian komentar part Tracy. Tampilkan kalau komponennya sudah tersedia. --}}
+        <section class="it-comments" id="komentar">
+            @includeIf('partials.comments', ['item' => $item])
+        </section>
+    </main>
+</div>
+@endsection
