@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Throwable;
 
@@ -37,13 +39,15 @@ class GoogleController extends Controller
                 ->with('error', 'Gunakan email UPNVJ (@mahasiswa.upnvj.ac.id atau @dosen.upnvj.ac.id). Email pribadi tidak bisa dipakai.');
         }
 
-        // Cocokkan email Google terhadap tabel users (tidak auto-register).
-        $user = User::where('email', $email)->first();
-
-        if (! $user) {
-            return redirect()->route('login')
-                ->with('error', 'Akun email UPNVJ Anda belum terdaftar di sistem SEEKLY. Hubungi PJ FIK.');
-        }
+        // Cari user berdasarkan email. Kalau belum ada, buat baru.
+        // Kolom password wajib terisi, jadi diisi acak (password asli tetap diurus Google).
+        $user = User::firstOrCreate(
+            ['email' => $email],
+            [
+                'name' => $googleUser->getName() ?: Str::before($email, '@'),
+                'password' => Hash::make(Str::random(40)),
+            ]
+        );
 
         if (! $user->email_verified_at) {
             $user->forceFill(['email_verified_at' => now()])->save();

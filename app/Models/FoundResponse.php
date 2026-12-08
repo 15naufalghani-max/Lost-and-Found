@@ -13,12 +13,6 @@ class FoundResponse extends Model
 
     public const STATUS_DISMISSED = 'dismissed';
 
-    protected $table = 'found_responses';
-
-    protected $primaryKey = 'id';
-
-    public $timestamps = true;
-
     /**
      * @var list<string>
      */
