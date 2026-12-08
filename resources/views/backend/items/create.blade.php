@@ -1,60 +1,42 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lapor Barang — Lost & Found UPNVJ</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-slate-50 min-h-screen p-6 text-slate-800">
-    <div class="max-w-xl mx-auto bg-white rounded-xl border border-slate-200 p-6">
-        <h1 class="text-xl font-bold text-slate-900">Buat Laporan Barang</h1>
-        <form method="POST" action="{{ route('items.store') }}" enctype="multipart/form-data" class="mt-4 space-y-4">
-            @csrf
-            <div>
-                <label class="block text-sm font-medium">Nama Barang</label>
-                <input name="title" value="{{ old('title') }}" required class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
-                @error('title') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+@extends('layouts.app')
+
+@section('title', 'Buat Laporan — SEEKLY')
+
+@section('content')
+@vite(['resources/css/items.css', 'resources/js/items.js'])
+
+@php
+    // Ambil jenis laporan dari URL atau isian sebelumnya kalau form gagal dikirim.
+    $type    = old('type', request('type')) === 'found' ? 'found' : 'lost';
+    $isFound = $type === 'found';
+@endphp
+
+<div class="it-page">
+    <main class="it-container it-main">
+        <a class="it-back" href="{{ route('items.index') }}">← Kembali</a>
+
+        <span class="it-pill {{ $isFound ? 'it-pill--found' : 'it-pill--lost' }}">{{ $isFound ? 'Lapor Temuan' : 'Lapor Kehilangan' }}</span>
+        <h1 class="it-title">{{ $isFound ? 'Laporkan barang yang kamu temukan.' : 'Laporkan barang yang hilang.' }}</h1>
+        <p class="it-lead">
+            @if ($isFound)
+                Terima kasih sudah peduli. Barang dititipkan ke PJ dan baru diserahkan ke pemilik setelah klaimnya diverifikasi Admin.
+            @else
+                Pengumumanmu tampil di katalog selama 30 hari. Kamu akan dikabari kalau ada yang menemukan barangnya.
+            @endif
+        </p>
+
+        {{-- Pilih mau lapor kehilangan atau temuan. Form akan nyesuaikan pilihan. --}}
+        <nav class="it-tabs" aria-label="Jenis laporan">
+            <a class="it-tab {{ ! $isFound ? 'is-active' : '' }}" href="{{ route('items.create', ['type' => 'lost']) }}">Kehilangan</a>
+            <a class="it-tab {{ $isFound ? 'is-active' : '' }}" href="{{ route('items.create', ['type' => 'found']) }}">Temuan</a>
+        </nav>
+
+        <div class="it-layout">
+            <div class="it-panel">
+                @include('items.partials.form', ['type' => $type])
             </div>
-            <div>
-                <label class="block text-sm font-medium">Jenis</label>
-                <select name="type" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
-                    @foreach ($types as $type)
-                        <option value="{{ $type }}" @selected(old('type') === $type)>{{ ucfirst($type) }}</option>
-                    @endforeach
-                </select>
-                @error('type') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="block text-sm font-medium">Kategori</label>
-                <select name="category" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
-                    @foreach ($categories as $category)
-                        <option value="{{ $category }}" @selected(old('category') === $category)>{{ $category }}</option>
-                    @endforeach
-                </select>
-                @error('category') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="block text-sm font-medium">Lokasi</label>
-                <select name="location" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
-                    @foreach ($locations as $location)
-                        <option value="{{ $location }}" @selected(old('location') === $location)>{{ $location }}</option>
-                    @endforeach
-                </select>
-                @error('location') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="block text-sm font-medium">Deskripsi</label>
-                <textarea name="description" rows="4" required class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">{{ old('description') }}</textarea>
-                @error('description') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="block text-sm font-medium">Foto (Opsional)</label>
-                <input type="file" name="image" accept="image/*" class="mt-1 w-full text-sm">
-                @error('image') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <button type="submit" class="rounded-lg bg-emerald-600 text-white px-4 py-2 text-sm font-medium">Kirim Laporan</button>
-        </form>
-    </div>
-</body>
-</html>
+            @include('items.partials.form-aside', ['type' => $type])
+        </div>
+    </main>
+</div>
+@endsection
