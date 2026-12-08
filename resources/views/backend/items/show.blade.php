@@ -22,10 +22,6 @@
 
     $isOwner  = auth()->check() && auth()->id() === ($item->user_id ?? null);
 
-    // Cek dulu apakah route-nya sudah tersedia supaya halaman tetap bisa dibuka.
-    $has      = fn (string $name) => \Illuminate\Support\Facades\Route::has($name);
-    $closeUrl = $has('items.close') ? route('items.close', $item) : null;
-
     if (auth()->check()) {
         $item->loadMissing(['claims.user']);
     }
@@ -115,17 +111,12 @@
                         @endunless
                         <div class="it-detail__actions">
                             <a class="it-btn it-btn--ghost" href="{{ route('items.edit', $item) }}">Ubah laporan</a>
-                            @unless ($isFound)
-                                @if ($closeUrl)
-                                    <form method="POST" action="{{ $closeUrl }}">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button class="it-btn it-btn--ghost" type="submit">Tutup laporan</button>
-                                    </form>
-                                @else
-                                    <button class="it-btn it-btn--ghost" type="button" disabled>Tutup laporan</button>
-                                @endif
-                            @endunless
+                            @if ($item->status === \App\Models\Item::STATUS_OPEN)
+                                <form method="POST" action="{{ route('items.found', $item) }}">
+                                    @csrf
+                                    <button class="it-btn it-btn--ghost" type="submit">Tandai Found / Selesai</button>
+                                </form>
+                            @endif
                         </div>
                         @unless ($isFound)
                             <p class="it-fineprint">Pengumuman aktif sampai {{ $fmt($expires) }}, lalu otomatis diarsipkan.</p>
@@ -161,11 +152,11 @@
                         <h2 class="it-claim__title">Kamu menemukan barang ini?</h2>
                         <p>Kirim info secara privat ke pembuat pengumuman, lalu titipkan barangnya ke PJ. Info ini tidak tampil sebagai komentar publik.</p>
                         <div class="it-detail__actions">
-                            @if (view()->exists('partials.found-button'))
+                            @auth
                                 @include('partials.found-button', ['item' => $item])
                             @else
-                                <button class="it-btn it-btn--primary" type="button" disabled>Saya Menemukan Barang Ini</button>
-                            @endif
+                                <a class="it-btn it-btn--primary" href="{{ route('login') }}">Masuk untuk Laporkan Penemuan</a>
+                            @endauth
                             <a class="it-btn it-btn--ghost" href="#komentar">Tulis komentar</a>
                         </div>
                         @include('items.partials.pj-box', ['title' => 'Titipkan barangnya ke PJ'])
@@ -176,9 +167,16 @@
             </article>
         </div>
 
-        {{-- Panel Verifikasi Klaim Masuk (tampil untuk pemilik laporan temuan atau Admin/PJ) --}}
+        {{-- Panel Verifikasi Klaim Masuk (khusus Admin/PJ & ringkasan pemilik laporan temuan) --}}
         @if ($isFound)
             @include('partials.claim-review', ['item' => $item])
+        @else
+            {{-- Panel Respons Found untuk pemilik laporan kehilangan & Admin/PJ --}}
+            @include('partials.found-responses', ['item' => $item, 'foundResponses' => $foundResponses ?? collect()])
+        @endif
+
+        @if (! $isFound)
+            @include('partials.smart-matches', ['matches' => $matches])
         @endif
 
         {{-- Bagian komentar part Tracy. Tampilkan kalau komponennya sudah tersedia. --}}

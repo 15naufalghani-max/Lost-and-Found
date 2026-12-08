@@ -48,11 +48,24 @@ class UserSeeder extends Seeder
                 'name' => 'Dosen FIK UPNVJ',
                 'nim' => null,
                 'email' => 'dosen@dosen.upnvj.ac.id',
+                'role' => 'student',
+            ],
+            [
+                'name' => 'Admin SEEKLY FIK',
+                'nim' => null,
+                'email' => 'admin@dosen.upnvj.ac.id',
+                'role' => 'admin',
+            ],
+            [
+                'name' => 'Petugas PJ Gedung Ki Hadjar',
+                'nim' => null,
+                'email' => 'pj@dosen.upnvj.ac.id',
+                'role' => 'pj',
             ],
         ];
 
         foreach ($users as $data) {
-            User::updateOrCreate(
+            $user = User::updateOrCreate(
                 ['email' => $data['email']],
                 [
                     'name' => $data['name'],
@@ -61,6 +74,10 @@ class UserSeeder extends Seeder
                     'password' => Hash::make('password'),
                 ]
             );
+
+            $user->forceFill([
+                'role' => $data['role'] ?? 'student',
+            ])->save();
         }
     }
 }

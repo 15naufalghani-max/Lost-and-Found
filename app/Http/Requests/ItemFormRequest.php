@@ -8,6 +8,27 @@ use Illuminate\Validation\Rule;
 
 abstract class ItemFormRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $merged = [];
+
+        if (! $this->filled('title') && $this->filled('name')) {
+            $merged['title'] = trim((string) $this->input('name'));
+        }
+
+        if (! $this->filled('event_at') && $this->filled('occurred_at')) {
+            $merged['event_at'] = $this->input('occurred_at');
+        }
+
+        if ($this->has('pj_confirmed')) {
+            $merged['pj_confirmed'] = $this->boolean('pj_confirmed');
+        }
+
+        if ($merged !== []) {
+            $this->merge($merged);
+        }
+    }
+
     /**
      * Shared validation rules for creating and updating an item report.
      *
@@ -20,12 +41,18 @@ abstract class ItemFormRequest extends FormRequest
             'type' => ['required', 'string', Rule::in(Item::TYPES)],
             'category' => ['required', 'string', 'max:100'],
             'location' => ['required', 'string', 'max:150'],
+            'location_detail' => ['nullable', 'string', 'max:150'],
             'description' => ['required', 'string', 'min:10', 'max:2000'],
             'event_at' => ['nullable', 'date', 'before_or_equal:now'],
             'expires_at' => ['nullable', 'date', 'after:now'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'photos' => ['nullable', 'array', 'max:3'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'verification_question' => ['nullable', 'string', 'max:255'],
             'verification_answer' => ['nullable', 'string', 'max:255'],
+            'contact_type' => ['nullable', 'in:whatsapp,line'],
+            'contact_value' => ['nullable', 'string', 'max:100'],
+            'pj_confirmed' => ['nullable', 'boolean'],
         ];
     }
 
@@ -48,6 +75,10 @@ abstract class ItemFormRequest extends FormRequest
             'image.image' => 'File harus berupa gambar.',
             'image.mimes' => 'Format gambar harus jpg, jpeg, png, atau webp.',
             'image.max' => 'Ukuran gambar maksimal 2 MB.',
+            'photos.max' => 'Maksimal 3 foto yang dapat diunggah.',
+            'photos.*.image' => 'File foto harus berupa gambar.',
+            'photos.*.mimes' => 'Format foto harus jpg, jpeg, png, atau webp.',
+            'photos.*.max' => 'Ukuran setiap foto maksimal 2 MB.',
         ];
     }
 }

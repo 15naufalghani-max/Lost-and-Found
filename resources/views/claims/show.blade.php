@@ -122,7 +122,7 @@
                         <div>
                             <p class="font-bold text-sm">Klaimmu sedang diperiksa.</p>
                             <p class="text-xs mt-0.5" style="color: var(--text-soft);">
-                                Pemilik laporan atau Admin/PJ sedang mencocokkan jawaban dan buktimu.
+                                Pemilik laporan atau verifikator sedang mencocokkan jawaban dan buktimu.
                             </p>
                         </div>
                         @can('cancel', $claim)
@@ -236,6 +236,42 @@
                         </div>
                     @endif
                 </div>
+
+                @can('review', $claim)
+                    <div class="pt-4 space-y-3" style="border-top: var(--border-dashed);">
+                        @if (! empty($isSecretMatch))
+                            <span class="status status--high">Jawaban cocok dengan kunci penemu</span>
+                        @endif
+
+                        @if ($claim->status === \App\Models\Claim::STATUS_PENDING && $item->status === \App\Models\Item::STATUS_OPEN)
+                            <div class="flex flex-wrap items-center gap-2">
+                                <form method="POST" action="{{ route('claims.approve', $claim) }}">
+                                    @csrf
+                                    <button type="submit" class="btn btn--olive btn--small cursor-pointer">
+                                        Setujui Klaim
+                                    </button>
+                                </form>
+
+                                <form method="POST" action="{{ route('claims.reject', $claim) }}" class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+                                    @csrf
+                                    <input type="text" name="rejection_reason" placeholder="Alasan penolakan (opsional)"
+                                        style="flex: 1; min-width: 160px; min-height: 38px; background: var(--white); border: var(--border-default); border-radius: var(--radius-pill); padding: 0.35rem 0.85rem; font-size: 0.82rem;">
+                                    <button type="submit" class="btn btn--secondary btn--small cursor-pointer">
+                                        Tolak
+                                    </button>
+                                </form>
+                            </div>
+                        @elseif ($claim->status === \App\Models\Claim::STATUS_APPROVED && ! $claim->picked_up_at)
+                            <form method="POST" action="{{ route('claims.pickup', $claim) }}">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn btn--primary btn--small cursor-pointer">
+                                    Konfirmasi Sudah Diambil ({{ $claim->claim_code }})
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                @endcan
             </section>
         </div>
 

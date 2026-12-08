@@ -1,8 +1,7 @@
 {{-- Dipanggil di items/show: @include('partials.claim-review', ['item' => $item]) --}}
 @auth
     @php
-        $isStaffVerifier = in_array(mb_strtolower((string) (auth()->user()->role ?? '')), ['admin', 'pj'], true);
-        $canReviewItem = auth()->id() === $item->user_id || $isStaffVerifier;
+        $canReviewItem = auth()->id() === $item->user_id;
     @endphp
 
     @if ($canReviewItem && $item->claims->isNotEmpty())

@@ -63,6 +63,26 @@
                 @enderror
             </div>
 
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem;">
+                <div>
+                    <label for="contact_type" style="display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 0.35rem;">Jenis Kontak *</label>
+                    <select id="contact_type" name="contact_type" required style="width: 100%; border: 1.5px solid #1c1917; border-radius: 0.75rem; padding: 0.6rem;">
+                        <option value="whatsapp" @selected(old('contact_type', 'whatsapp') === 'whatsapp')>WhatsApp</option>
+                        <option value="line" @selected(old('contact_type') === 'line')>ID LINE</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="contact_value" style="display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 0.35rem;">Nomor WA / ID LINE *</label>
+                    <input id="contact_value" type="text" name="contact_value" required value="{{ old('contact_value', $defaultWhatsapp ?? '') }}"
+                        style="width: 100%; border: 1.5px solid #1c1917; border-radius: 0.75rem; padding: 0.6rem;">
+                </div>
+            </div>
+
+            <label style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.85rem;">
+                <input type="checkbox" name="agreement" value="1" @checked(old('agreement')) required>
+                <span>Saya menyatakan barang ini benar milik saya dan informasi yang diberikan dapat dipertanggungjawabkan.</span>
+            </label>
+
             <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.25rem;">
                 <button type="submit" class="btn btn--primary">Kirim Pengajuan Klaim</button>
                 <a href="{{ route('items.show', $item) }}" class="btn btn--secondary">Batal</a>

@@ -17,30 +17,71 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        View::composer('layouts.app', function ($view) {
-            $data = $view->getData();
+        // Data navigasi untuk navbar dan footer (milik Kenzia).
+        // Hanya memakai route dari kontrak: home, items.index, items.create, summary.index,
+        // profile.index, login, register, logout.
+        // Route yang belum ada bernilai null: link tetap tampil, tetapi belum bisa diklik.
+        View::composer([
+            'layouts.navbar-tamu',
+            'layouts.navbar-app',
+            'layouts.footer-tamu',
+            'layouts.footer-app',
+        ], function ($view) {
+            $rute = fn (string $nama, array $parameter = []) => Route::has($nama) ? route($nama, $parameter) : null;
+            $home = $rute('home') ?? url('/');
+            $section = rtrim($home, '/').'/#'; // contoh: http://.../#cara-kerja
 
-            $view->with([
-                'menu' => $data['menu'] ?? [
-                    ['label' => 'Beranda', 'url' => url('/')],
-                    ['label' => 'Barang Hilang', 'url' => url('/barang-hilang')],
-                    ['label' => 'Barang Temuan', 'url' => url('/barang-temuan')],
+            $nav = [
+                'home' => $home,
+                'katalog' => $rute('items.index'),
+                'lapor_kehilangan' => $rute('items.create', ['type' => 'lost']),
+                'lapor_temuan' => $rute('items.create', ['type' => 'found']),
+                'laporan_saya' => $rute('summary.index'), // TODO: route summary.index belum dibuat.
+                'profil' => $rute('profile.index'),
+                'masuk' => $rute('login'),
+                'daftar' => $rute('register'),
+                'keluar' => $rute('logout'),
+                // Belum ada di kontrak route, jadi belum bisa diklik.
+                'notifikasi' => null,
+                'pengaturan' => null,
+            ];
+
+            // Landing page: link menuju section di halaman yang sama.
+            $menuTamu = [
+                ['label' => 'Cara Kerja', 'url' => $section.'cara-kerja'],
+                ['label' => 'Katalog', 'url' => $section.'kategori'],
+                ['label' => 'Smart Matching', 'url' => $section.'smart-matching'],
+                ['label' => 'Privasi', 'url' => $section.'privasi'],
+                ['label' => 'Layanan PJ', 'url' => $section.'layanan-pj'],
+            ];
+
+            // Setelah login.
+            $menuApp = [
+                ['label' => 'Beranda', 'url' => $nav['home'], 'aktif' => request()->routeIs('home')],
+                ['label' => 'Katalog', 'url' => $nav['katalog'], 'aktif' => request()->routeIs('items.index')],
+                ['label' => 'Laporan Saya', 'url' => $nav['laporan_saya'], 'aktif' => request()->routeIs('summary.*')],
+            ];
+
+            $footerTamu = [
+                'Jelajahi' => [
+                    ['label' => 'Cara Kerja', 'url' => $section.'cara-kerja'],
+                    ['label' => 'Kategori', 'url' => $section.'kategori'],
+                    ['label' => 'Smart Matching', 'url' => $section.'smart-matching'],
+                    ['label' => 'Layanan PJ', 'url' => $section.'layanan-pj'],
                 ],
-                'halaman' => $data['halaman'] ?? [
-                    'masuk' => null,
+                'Akun' => [
+                    ['label' => 'Masuk', 'url' => $nav['masuk']],
+                    ['label' => 'Daftar', 'url' => $nav['daftar']],
                 ],
-                'footer' => $data['footer'] ?? [
-                    'Navigasi' => [
-                        ['label' => 'Beranda', 'url' => url('/')],
-                        ['label' => 'Barang Hilang', 'url' => null],
-                        ['label' => 'Barang Temuan', 'url' => null],
-                    ],
-                    'Bantuan' => [
-                        ['label' => 'Cara Melapor', 'url' => null],
-                        ['label' => 'Prosedur Klaim', 'url' => null],
-                    ],
-                ],
-            ]);
+            ];
+
+            $footerApp = [
+                ['label' => 'Beranda', 'url' => $nav['home']],
+                ['label' => 'Katalog', 'url' => $nav['katalog']],
+                ['label' => 'Laporan Saya', 'url' => $nav['laporan_saya']],
+            ];
+
+            $view->with(compact('nav', 'menuTamu', 'menuApp', 'footerTamu', 'footerApp'));
         });
     }
 }

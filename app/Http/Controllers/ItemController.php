@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
+use App\Models\FoundResponse;
 use App\Models\Item;
 use App\Services\SmartMatchService;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,12 @@ class ItemController extends Controller
     {
         Item::expireOverdue();
 
-        $filters = $request->only(['search', 'q', 'type', 'category', 'location', 'status']);
+        $filters = $request->only([
+            'search', 'q', 'type', 'tab', 'category', 'location', 'status', 'date_from', 'date_to',
+        ]);
+
+        $requestedType = (string) ($filters['type'] ?? $filters['tab'] ?? '');
+        $tab = in_array($requestedType, Item::TYPES, true) ? $requestedType : 'all';
 
         $items = Item::with('user')
             ->filter($filters)
@@ -28,9 +34,18 @@ class ItemController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        $countFilters = array_diff_key($filters, ['type' => true, 'tab' => true]);
+        $counts = [
+            'all' => Item::query()->filter($countFilters)->count(),
+            'found' => Item::query()->filter(array_merge($countFilters, ['type' => Item::TYPE_FOUND]))->count(),
+            'lost' => Item::query()->filter(array_merge($countFilters, ['type' => Item::TYPE_LOST]))->count(),
+        ];
+
         return $this->renderView('items.index', 'backend.items.index', [
             'items' => $items,
             'filters' => $filters,
+            'tab' => $tab,
+            'counts' => $counts,
             'categories' => Item::CATEGORIES,
             'locations' => Item::LOCATIONS,
             'statuses' => Item::STATUSES,
@@ -60,8 +75,17 @@ class ItemController extends Controller
         $data['event_at'] = $data['event_at'] ?? now();
         $data['expires_at'] = $data['expires_at'] ?? now()->addDays(30);
 
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('items', 'public');
+        if ($request->hasFile('photos')) {
+            $paths = [];
+            foreach ($request->file('photos') as $file) {
+                $paths[] = $file->store('items', 'public');
+            }
+            $data['photos'] = $paths;
+            $data['image'] = $paths[0] ?? null;
+        } elseif ($request->hasFile('image')) {
+            $path = $request->file('image')->store('items', 'public');
+            $data['image'] = $path;
+            $data['photos'] = [$path];
         }
 
         $item = Item::create($data);
@@ -75,21 +99,36 @@ class ItemController extends Controller
      */
     public function show(Item $item, SmartMatchService $smartMatch): View
     {
-        if ($item->status === Item::STATUS_OPEN && $item->isExpired()) {
-            $item->update(['status' => Item::STATUS_EXPIRED]);
-        }
-
+        $isOwner = auth()->check() && auth()->id() === $item->user_id;
         $item->load([
             'user',
             'comments' => fn ($q) => $q->with('user')->latest(),
-            'claims' => fn ($q) => $q->with('user')->latest(),
+            'claims' => function ($q) use ($isOwner) {
+                if ($isOwner) {
+                    $q->with('user')->latest();
+                } elseif (auth()->check()) {
+                    $q->where('user_id', auth()->id())->latest();
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            },
         ]);
+
+        $foundResponses = collect();
+        if (auth()->check() && (auth()->id() === $item->user_id || auth()->user()->isStaffVerifier())) {
+            $foundResponses = $item->foundResponses()
+                ->with('user')
+                ->where('status', '!=', FoundResponse::STATUS_DISMISSED)
+                ->latest()
+                ->get();
+        }
 
         $matches = auth()->check() ? $smartMatch->matchesFor($item) : collect();
 
         return $this->renderView('items.show', 'backend.items.show', [
             'item' => $item,
             'matches' => $matches,
+            'foundResponses' => $foundResponses,
         ]);
     }
 
@@ -115,11 +154,23 @@ class ItemController extends Controller
     {
         $data = $request->validated();
 
-        if ($request->hasFile('image')) {
+        if ($request->hasFile('photos')) {
+            foreach (collect($item->photos ?? [])->push($item->image)->filter()->unique() as $oldPath) {
+                Storage::disk('public')->delete($oldPath);
+            }
+            $paths = [];
+            foreach ($request->file('photos') as $file) {
+                $paths[] = $file->store('items', 'public');
+            }
+            $data['photos'] = $paths;
+            $data['image'] = $paths[0] ?? null;
+        } elseif ($request->hasFile('image')) {
             if ($item->image) {
                 Storage::disk('public')->delete($item->image);
             }
-            $data['image'] = $request->file('image')->store('items', 'public');
+            $path = $request->file('image')->store('items', 'public');
+            $data['image'] = $path;
+            $data['photos'] = [$path];
         }
 
         $item->update($data);
@@ -135,8 +186,8 @@ class ItemController extends Controller
     {
         abort_if($item->user_id !== $request->user()->id, 403);
 
-        if ($item->image) {
-            Storage::disk('public')->delete($item->image);
+        foreach (collect($item->photos ?? [])->push($item->image)->filter()->unique() as $oldPath) {
+            Storage::disk('public')->delete($oldPath);
         }
 
         $item->delete();
@@ -144,7 +195,7 @@ class ItemController extends Controller
         return redirect()->route('items.index')
             ->with('status', 'Laporan barang berhasil dihapus.');
     }
-    
+
     /**
      * Render frontend Blade view when available, otherwise use backend fallback view.
      *

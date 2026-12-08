@@ -22,8 +22,13 @@ class ClaimFactory extends Factory
         return [
             'item_id' => Item::factory()->found(),
             'user_id' => User::factory(),
+            'claim_code' => 'KLM-' . fake()->unique()->numerify('####'),
             'answer' => fake()->sentence(8),
+            'notes' => null,
+            'contact_type' => 'whatsapp',
+            'contact_value' => '08' . fake()->numerify('##########'),
             'proof_image' => null,
+            'proof_images' => [],
             'status' => Claim::STATUS_PENDING,
             'reviewed_at' => null,
         ];

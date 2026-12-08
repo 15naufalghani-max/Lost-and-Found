@@ -14,17 +14,29 @@ class ClaimHardeningTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function claimPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'answer' => 'jawaban verifikasi saya',
+            'contact_type' => 'whatsapp',
+            'contact_value' => '081234567890',
+            'agreement' => '1',
+        ], $overrides);
+    }
+
     public function test_guess_list_no_longer_auto_approves(): void
     {
         $owner = User::factory()->create();
         $claimant = User::factory()->create();
         $item = Item::factory()->for($owner)->found()->create(['verification_answer' => 'kuning']);
 
-        $this->actingAs($claimant)
-            ->post(route('claims.store', $item), ['answer' => 'merah biru kuning hijau hitam putih'])
-            ->assertRedirect(route('items.show', $item));
+        $response = $this->actingAs($claimant)
+            ->post(route('claims.store', $item), $this->claimPayload(['answer' => 'merah biru kuning hijau hitam putih']));
 
-        $this->assertSame(Claim::STATUS_PENDING, Claim::first()->status);
+        $claim = Claim::firstOrFail();
+        $response->assertRedirect(route('claims.show', $claim));
+
+        $this->assertSame(Claim::STATUS_PENDING, $claim->status);
         $this->assertSame(Item::STATUS_OPEN, $item->fresh()->status);
     }
 
@@ -35,7 +47,7 @@ class ClaimHardeningTest extends TestCase
         Claim::factory()->count(3)->for($item)->for($claimant)->create(['status' => Claim::STATUS_REJECTED]);
 
         $this->actingAs($claimant)
-            ->post(route('claims.store', $item), ['answer' => 'tebakan keempat'])
+            ->post(route('claims.store', $item), $this->claimPayload(['answer' => 'tebakan keempat']))
             ->assertSessionHas('error');
 
         $this->assertSame(3, Claim::count());
@@ -60,10 +72,16 @@ class ClaimHardeningTest extends TestCase
 
         $owner = User::factory()->create();
         $claimant = User::factory()->create();
-        $item = Item::factory()->for($owner)->found()->create();
-        $claim = Claim::factory()->for($item)->for($claimant)->create(['proof_image' => 'claims/bukti.jpg']);
+        $outsider = User::factory()->create();
 
-        $this->actingAs(User::factory()->create())->get(route('claims.proof', $claim))->assertForbidden();
+        $item = Item::factory()->for($owner)->found()->create();
+        $claim = Claim::factory()->for($item)->for($claimant)->create([
+            'proof_image' => 'claims/bukti.jpg',
+            'proof_images' => ['claims/bukti.jpg'],
+        ]);
+
+        $this->actingAs($outsider)->get(route('claims.proof', $claim))->assertForbidden();
+        $this->actingAs($claimant)->get(route('claims.proof', $claim))->assertOk();
         $this->actingAs($owner)->get(route('claims.proof', $claim))->assertOk();
     }
 
@@ -94,10 +112,9 @@ class ClaimHardeningTest extends TestCase
         Storage::fake('public');
         $item = Item::factory()->for(User::factory()->create())->found()->create();
 
-        $this->actingAs(User::factory()->create())->post(route('claims.store', $item), [
-            'answer' => 'jawaban saya',
+        $this->actingAs(User::factory()->create())->post(route('claims.store', $item), $this->claimPayload([
             'proof_image' => UploadedFile::fake()->image('bukti.jpg'),
-        ])->assertRedirect();
+        ]))->assertRedirect();
 
         $path = Claim::firstOrFail()->proof_image;
         Storage::disk('local')->assertExists($path);
@@ -109,30 +126,42 @@ class ClaimHardeningTest extends TestCase
         $item = Item::factory()->for(User::factory()->create())->lost()->create();
 
         $this->actingAs(User::factory()->create())
-            ->post(route('claims.store', $item), ['answer' => 'jawaban saya'])
+            ->post(route('claims.store', $item), $this->claimPayload())
             ->assertSessionHas('error');
 
         $this->assertSame(0, Claim::count());
     }
 
-    public function test_owner_sees_review_buttons_for_pending_claim(): void
+    public function test_owner_sees_review_buttons_and_outsider_does_not(): void
     {
         $owner = User::factory()->create();
+        $claimant = User::factory()->create();
+        $outsider = User::factory()->create();
+
         $item = Item::factory()->for($owner)->found()->create();
-        Claim::factory()->for($item)->for(User::factory()->create())->create(['status' => Claim::STATUS_PENDING]);
+        Claim::factory()->for($item)->for($claimant)->create([
+            'status' => Claim::STATUS_PENDING,
+        ]);
 
         $this->actingAs($owner)->get(route('items.show', $item))
-            ->assertSee('Setujui')->assertSee('Tolak');
+            ->assertOk()
+            ->assertSee('Setujui')
+            ->assertSee('Tolak');
+
+        $this->actingAs($outsider)->get(route('items.show', $item))
+            ->assertOk()
+            ->assertDontSee('Setujui Klaim');
     }
+
     public function test_claim_submission_is_rate_limited(): void
     {
         $item = Item::factory()->for(User::factory()->create())->found()->create();
         $user = User::factory()->create();
 
         foreach (range(1, 10) as $i) {
-            $this->actingAs($user)->post(route('claims.store', $item), ['answer' => 'tebakan']);
+            $this->actingAs($user)->post(route('claims.store', $item), $this->claimPayload());
         }
 
-        $this->actingAs($user)->post(route('claims.store', $item), ['answer' => 'tebakan'])->assertStatus(429);
+        $this->actingAs($user)->post(route('claims.store', $item), $this->claimPayload())->assertStatus(429);
     }
 }
