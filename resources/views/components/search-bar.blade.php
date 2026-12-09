@@ -5,8 +5,12 @@
 
 <form action="{{ $action }}" method="GET" class="sf-search-form">
     {{-- Pertahankan dan tampilkan parameter filter agar tidak hilang saat search --}}
-    @foreach (['type', 'category', 'location', 'date_from', 'date_to', 'sort'] as $param)
-        @if (request()->filled($param))
+    @foreach (['tab', 'type', 'category', 'location', 'status', 'date_from', 'date_to', 'sort'] as $param)
+        @if (is_array(request($param)))
+            @foreach (array_filter(request($param)) as $nilai)
+                <input type="hidden" name="{{ $param }}[]" value="{{ $nilai }}">
+            @endforeach
+        @elseif (request()->filled($param))
             <input type="hidden" name="{{ $param }}" value="{{ request($param) }}">
         @endif
     @endforeach

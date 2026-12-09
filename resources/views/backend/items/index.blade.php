@@ -20,7 +20,8 @@
     // Hitung jumlah filter yang aktif, tanpa menghitung kata kunci pencarian.
     $activeCount = (count($categoryFilter) ? 1 : 0)
                  + (filled(request('location')) ? 1 : 0)
-                 + ($hasDates ? 1 : 0);
+                 + ($hasDates ? 1 : 0)
+                 + (filled(request('status')) ? 1 : 0);
 
     $tabUrl = fn (string $t) => route('items.index', array_merge(request()->except(['page', 'tab', 'type']), ['tab' => $t]));
     $fmt    = fn ($d) => \Illuminate\Support\Carbon::parse($d)->locale('id')->translatedFormat('j M Y');
@@ -39,28 +40,7 @@
                 <h1 class="it-hero__title">Barang hilang &amp; temuan di sekitar FIK.</h1>
                 <p class="it-hero__desc">Cek dulu di sini sebelum melapor. Detail rahasia barang dan kontak pelapor tidak pernah ditampilkan di katalog.</p>
 
-                <form class="it-search" method="GET" action="{{ route('items.index') }}" role="search">
-                    {{-- Bawa tab dan filter yang lagi aktif supaya nggak hilang pas nyari --}}
-                    <input type="hidden" name="tab" value="{{ $tab }}">
-                    @foreach ($categoryFilter as $cat)
-                        <input type="hidden" name="category[]" value="{{ $cat }}">
-                    @endforeach
-                    @foreach (['location', 'date_from', 'date_to'] as $key)
-                        @if (filled(request($key)))
-                            <input type="hidden" name="{{ $key }}" value="{{ request($key) }}">
-                        @endif
-                    @endforeach
-
-                    <div class="it-search__field">
-                        @include('items.partials.icon', ['name' => 'search', 'class' => 'it-icon it-icon--sm'])
-                        <label class="it-sr" for="q">Cari barang</label>
-                        <input class="it-input it-search__input" id="q" type="search" name="q" value="{{ $keyword }}" maxlength="100" placeholder="Cari nama barang, lokasi, atau kategori…">
-                        @if ($keyword !== '')
-                            <a class="it-search__clear" href="{{ route('items.index', request()->except(['q', 'page'])) }}" aria-label="Hapus kata kunci">×</a>
-                        @endif
-                    </div>
-                    <button class="it-btn it-btn--dark" type="submit">Cari</button>
-                </form>
+                <x-search-bar placeholder="Cari nama barang, lokasi, atau kategori…" />
             </div>
             <div class="it-hero__art" aria-hidden="true">
                 <span class="it-sticker it-sticker--xl it-sticker--amber">@include('items.partials.icon', ['name' => 'headphones', 'class' => 'it-icon it-icon--xl'])</span>
@@ -83,9 +63,14 @@
             </div>
 
             <div class="it-toolbar__right">
-                @include('items.partials.filter')
+                {{-- Filter buatan Tracy (resources/views/components/catalog-filter.blade.php).
+                     Tab-nya disembunyikan karena katalog memakai tab Temuan/Kehilangan di atas. --}}
+                <x-catalog-filter :tabs="false" bagian="tombol" />
             </div>
         </div>
+
+        {{-- Bar "Filter aktif" Tracy diletakkan di bawah tab, selebar halaman. --}}
+        <x-catalog-filter bagian="aktif" />
 
         <div class="it-summary">
             @if ($items->isEmpty() && ($keyword !== '' || $activeCount > 0))
@@ -95,27 +80,6 @@
             @endif
             <p>Urut: terbaru</p>
         </div>
-
-        {{-- Tampilkan filter yang lagi dipakai supaya pengguna bisa hapus satu per satu. --}}
-        @if ($activeCount > 0)
-            <div class="it-active" aria-label="Filter aktif">
-                <span class="it-active__label">Filter aktif:</span>
-                @if (count($categoryFilter))
-                    <a class="it-chip-x" href="{{ route('items.index', request()->except(['category', 'page'])) }}">Kategori: {{ implode(', ', $categoryFilter) }} @include('items.partials.icon', ['name' => 'x', 'class' => 'it-icon it-icon--xs'])<span class="it-sr">Hapus kategori</span></a>
-                @endif
-                @if (filled(request('location')))
-                    <a class="it-chip-x" href="{{ route('items.index', request()->except(['location', 'page'])) }}">Lokasi: {{ request('location') }} @include('items.partials.icon', ['name' => 'x', 'class' => 'it-icon it-icon--xs'])<span class="it-sr">Hapus lokasi</span></a>
-                @endif
-                @if ($hasDates)
-                    <a class="it-chip-x" href="{{ route('items.index', request()->except(['date_from', 'date_to', 'page'])) }}">
-                        @if (filled(request('date_from'))) Sejak {{ $fmt(request('date_from')) }} @endif
-                        @if (filled(request('date_to'))) Sampai {{ $fmt(request('date_to')) }} @endif
-                        @include('items.partials.icon', ['name' => 'x', 'class' => 'it-icon it-icon--xs'])<span class="it-sr">Hapus tanggal</span>
-                    </a>
-                @endif
-                <a class="it-link" href="{{ route('items.index', array_filter(['tab' => $tab, 'q' => $keyword])) }}">Hapus semua</a>
-            </div>
-        @endif
 
         {{-- Tampilkan kartu barang kalau ada hasil, atau pesan kalau belum ada yang cocok. --}}
         @if ($items->isEmpty())

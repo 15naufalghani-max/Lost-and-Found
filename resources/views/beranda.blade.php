@@ -91,13 +91,20 @@
                                 \App\Models\Item::STATUS_EXPIRED => 'Diarsipkan',
                                 default => $isTemuan ? 'Bisa diklaim' : 'Masih dicari',
                             };
+
+                            // Foto sampul: ambil foto pertama dari kolom photos.
+                            // Kalau kosong, coba kolom image (data lama).
+                            $cover = collect($item->photos ?? [])->filter()->first() ?? $item->image;
                         @endphp
                         <article class="item-card item-card--{{ $jenisClass }}">
-                            <div class="item-card__thumb {{ $isTemuan ? 'bg-amber-100' : 'bg-peach-100' }} flex items-center justify-center">
-                                @if (! empty($item->image))
-                                    <img src="{{ asset('storage/' . $item->image) }}" alt="Foto {{ $item->title }}" width="231" height="168" loading="lazy">
+                            <div class="item-card__thumb {{ $isTemuan ? 'bg-amber-100' : 'bg-peach-100' }} flex flex-col items-center justify-center gap-2">
+                                @if ($cover)
+                                    <img src="{{ asset('storage/' . $cover) }}" alt="Foto {{ $item->title }}" width="231" height="168" loading="lazy">
                                 @else
-                                    <span class="text-xs font-bold" style="color: var(--text-muted);">{{ $isTemuan ? 'TEMUAN' : 'KEHILANGAN' }}</span>
+                                    <span class="item-card__sticker">
+                                        @include('items.partials.icon', ['category' => $item->category, 'class' => 'item-card__emoji'])
+                                    </span>
+                                    <span class="item-card__nophoto">Tanpa foto</span>
                                 @endif
                             </div>
                             <div class="item-card__body">

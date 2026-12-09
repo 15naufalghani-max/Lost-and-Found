@@ -124,6 +124,12 @@
     color: var(--ink);
 }
 
+/* Form pencarian memenuhi lebar kolomnya (maks. 680px, sama dengan search bar katalog sebelumnya) */
+.sf-search-form {
+    width: 100%;
+    max-width: 680px;
+}
+
 /* Bar Pencarian Utama */
 .sf-bar {
     display: flex;
@@ -664,4 +670,20 @@
     background-position: right 14px center;
     background-size: 15px 15px;
     cursor: pointer;
+}
+
+/* Kunci scroll halaman saat modal Filter terbuka (dipakai resources/js/catalog-filter.js) */
+body.sf-terkunci {
+    overflow: hidden;
+}
+
+/* Bar "Filter aktif" yang diletakkan sendiri di bawah tab katalog (bagian="aktif") */
+.sf-wrapper--aktif .sf-active-bar {
+    margin-top: 16px;
+    padding-inline: 0;
+}
+
+/* "Hapus semua" menempel tepat setelah chip, tidak terdorong ke ujung kanan */
+.sf-wrapper--aktif .sf-clear-all {
+    margin-left: 4px;
 }

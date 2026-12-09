@@ -1949,6 +1949,38 @@ button.dropdown__item:hover {
     object-fit: cover;
 }
 
+/* Beranda: ikon kategori bila barang belum punya foto */
+/* Beranda: stiker emoji kategori bila barang belum punya foto (meniru .it-sticker di katalog) */
+.item-card__sticker {
+    display: inline-grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border: var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--white, #fff);
+    box-shadow: 3px 4px 0 var(--ink);
+    transform: rotate(-4deg);
+}
+
+.item-card__emoji {
+    font-size: 32px;
+    line-height: 1;
+}
+
+.item-card__thumb {
+    position: relative;
+}
+
+.item-card__nophoto {
+    position: absolute;
+    left: 12px;
+    bottom: 6px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
 .item-card__body {
     display: grid;
     gap: var(--space-3);

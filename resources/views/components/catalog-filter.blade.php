@@ -4,6 +4,10 @@
     'categories' => null,
     'locations' => null,
     'statuses' => null,
+    'tabs' => true, // false = sembunyikan tab Semua/Hilang/Ditemukan (katalog memakai tab sendiri)
+    // Bagian yang ditampilkan: 'semua' (default), 'tombol' (tombol Filter + pop-up saja),
+    // atau 'aktif' (bar "Filter aktif" saja, supaya bisa diletakkan di bawah tab).
+    'bagian' => 'semua',
 ])
 
 @php
@@ -55,25 +59,32 @@
     $categoryOptions = $normalizeOptions($rawCategories);
     $locationOptions = $normalizeOptions($rawLocations);
     $statusOptions   = $normalizeOptions($rawStatuses, [
-        'open'     => 'Masih Aktif',
-        'resolved' => 'Selesai / Diklaim',
-        'expired'  => 'Kedaluwarsa',
+        'open'           => 'Masih Aktif',
+        'pending_pickup' => 'Menunggu pengambilan',
+        'resolved'       => 'Selesai / Diklaim',
+        'closed'         => 'Ditutup',
+        'expired'        => 'Kedaluwarsa',
     ]);
 
     $currentType     = (string) request('type', '');
-    $currentCategory = (string) request('category', '');
+    // Kategori bisa datang sebagai array (category[]) dari link lama, jadi ambil yang pertama.
+    $currentCategory = (string) (is_array(request('category')) ? (array_values(array_filter(request('category')))[0] ?? '') : request('category', ''));
     $currentLocation = (string) request('location', '');
     $currentStatus   = (string) request('status', '');
     $currentDateFrom = (string) request('date_from', '');
     $currentDateTo   = (string) request('date_to', '');
     $currentSort     = (string) request('sort', 'latest');
 
-    // Hitung jumlah filter aktif (hanya Kategori, Lokasi, dan Tanggal)
+    // Hitung jumlah filter aktif (Kategori, Lokasi, Status, dan Tanggal)
     $activeModalCount = collect([
         $currentCategory,
         $currentLocation,
+        $currentStatus,
         ($currentDateFrom !== '' || $currentDateTo !== '') ? 'date' : null,
     ])->filter()->count();
+
+    $tampilTombol = $bagian !== 'aktif';
+    $tampilAktif  = $bagian !== 'tombol';
 
     // Format label tanggal untuk chip Filter aktif
     $dateLabel = '';
@@ -91,10 +102,12 @@
     );
 @endphp
 
-<div class="sf-wrapper" id="sfCatalogFilter">
+<div class="sf-wrapper {{ $bagian === 'aktif' ? 'sf-wrapper--aktif' : '' }}" @if ($tampilTombol) id="sfCatalogFilter" @endif>
+    @if ($tampilTombol)
     {{-- BARIS UTAMA: Tab (Kiri) + Filter & Sort (Kanan) --}}
     <div class="sf-toolbar">
         {{-- Tab Jenis Laporan --}}
+        @if ($tabs)
         <div class="sf-tabs" role="tablist">
             @foreach (['' => 'Semua', 'lost' => 'Hilang', 'found' => 'Ditemukan'] as $val => $label)
                 <a
@@ -108,6 +121,7 @@
                 </a>
             @endforeach
         </div>
+        @endif
 
         {{-- Tombol Filter & Urutkan --}}
         <div class="sf-bar-actions">
@@ -142,9 +156,10 @@
             </form> -->
         </div>
     </div>
+    @endif
 
-    {{-- BAR FILTER AKTIF (Hanya Kategori, Lokasi, dan Waktu) --}}
-    @if ($activeModalCount > 0)
+    {{-- BAR FILTER AKTIF (Kategori, Lokasi, Status, dan Waktu) --}}
+    @if ($tampilAktif && $activeModalCount > 0)
         <div class="sf-active-bar">
             <span class="sf-active-label">Filter aktif:</span>
             <div class="sf-active-chips">
@@ -162,6 +177,13 @@
                     </span>
                 @endif
 
+                @if ($currentStatus !== '')
+                    <span class="sf-active-chip">
+                        Status: {{ $statusOptions[$currentStatus] ?? $currentStatus }}
+                        <a href="{{ $removeParam(['status', 'page']) }}" class="sf-active-remove" aria-label="Hapus status">&times;</a>
+                    </span>
+                @endif
+
                 @if ($dateLabel !== '')
                     <span class="sf-active-chip">
                         {{ $dateLabel }}
@@ -170,10 +192,11 @@
                 @endif
             </div>
 
-            <a href="{{ $removeParam(['category', 'location', 'date_from', 'date_to', 'page']) }}" class="sf-clear-all">Hapus semua</a>
+            <a href="{{ $removeParam(['category', 'location', 'status', 'date_from', 'date_to', 'page']) }}" class="sf-clear-all">Hapus semua</a>
         </div>
     @endif
 
+    @if ($tampilTombol)
     {{-- MODAL OVERLAY FILTER --}}
     <div class="sf-backdrop" id="sfBackdrop" aria-hidden="true">
         <div class="sf-modal" role="dialog" aria-modal="true" aria-labelledby="sfModalTitle">
@@ -186,8 +209,8 @@
             </div>
 
             <form action="{{ $action }}" method="GET" id="sfModalForm">
-                {{-- Pertahankan search, type, dan sort --}}
-                @foreach (['search', 'type', 'sort'] as $param)
+                {{-- Pertahankan search, tab/type, dan sort --}}
+                @foreach (['search', 'q', 'tab', 'type', 'sort'] as $param)
                     @if (request()->filled($param))
                         <input type="hidden" name="{{ $param }}" value="{{ request($param) }}">
                     @endif
@@ -270,58 +293,7 @@
             </form>
         </div>
     </div>
+    @endif
 </div>
 
-@once
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const backdrop = document.getElementById('sfBackdrop');
-    const openBtn  = document.getElementById('sfOpenModalBtn');
-    const closeBtn = document.getElementById('sfCloseModalBtn');
-    const resetBtn = document.getElementById('sfResetBtn');
-    const form     = document.getElementById('sfModalForm');
-
-    if (!backdrop || !openBtn) return;
-
-    const openModal = () => {
-        backdrop.classList.add('is-open');
-        backdrop.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
-    };
-
-    const closeModal = () => {
-        backdrop.classList.remove('is-open');
-        backdrop.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
-    };
-
-    openBtn.addEventListener('click', openModal);
-    closeBtn?.addEventListener('click', closeModal);
-    backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) closeModal();
-    });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && backdrop.classList.contains('is-open')) closeModal();
-    });
-
-    // Klik ulang chip kategori yang aktif untuk membatalkan pilihan
-    form?.querySelectorAll('.sf-chip-label').forEach((label) => {
-        const radio = label.querySelector('input[name="category"]');
-        if (!radio) return;
-
-        label.addEventListener('click', (e) => {
-            e.preventDefault();
-            radio.checked = !radio.checked;
-        });
-    });
-
-    // Tombol Reset mengosongkan kategori, statuslokasi, dan tanggal
-    resetBtn?.addEventListener('click', () => {
-        form.querySelectorAll('input[type="radio"]').forEach(rb => rb.checked = false);
-        form.querySelectorAll('select, input[type="date"]').forEach(el => {
-            el.value = '';
-        });
-    });
-});
-</script>
-@endonce
+{{-- Interaksi modal ada di resources/js/catalog-filter.js (aturan tim: tanpa JS inline). --}}
