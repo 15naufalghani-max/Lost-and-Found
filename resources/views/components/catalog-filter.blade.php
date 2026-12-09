@@ -1,9 +1,6 @@
 @props([
     'action' => \Illuminate\Support\Facades\Route::has('items.index') ? route('items.index') : url()->current(),
-    'counts' => [], //untuk menampilkan jumlah item di tab (Semua, Hilang, Ditemukan)
-    'categories' => null,
-    'locations' => null,
-    'statuses' => null,
+    'counts' => [], // jumlah item di tab (dipakai bila tabs = true)
     'tabs' => true, // false = sembunyikan tab Semua/Hilang/Ditemukan (katalog memakai tab sendiri)
     // Bagian yang ditampilkan: 'semua' (default), 'tombol' (tombol Filter + pop-up saja),
     // atau 'aktif' (bar "Filter aktif" saja, supaya bisa diletakkan di bawah tab).
@@ -11,60 +8,16 @@
 ])
 
 @php
-    $rawCategories = $categories
-        ?? (defined('\App\Models\Item::CATEGORIES') ? \App\Models\Item::CATEGORIES : [
-            'Elektronik',
-            'Earphone & aksesori',
-            'Dompet & kartu',
-            'Kunci',
-            'Botol & tumbler',
-            'Tas',
-            'Buku & alat tulis',
-            'Payung',
-            'Lainnya',
-        ]);
+    // Pilihan kategori dan lokasi diambil langsung dari model Item (sumber data yang sama dengan backend).
+    $categoryOptions = \App\Models\Item::CATEGORIES;
+    $locationOptions = \App\Models\Item::LOCATIONS;
 
-    $rawLocations = $locations
-        ?? (defined('\App\Models\Item::LOCATIONS') ? \App\Models\Item::LOCATIONS : [
-            'Parkiran (semua area)',
-            'Gedung FIK',
-            'Lab Komputer, Gedung FIK',
-            'Masjid kampus',
-            'Perpustakaan',
-            'Kantin',
-            'Gedung Ki Hadjar',
-            'Lainnya',
-        ]);
-
-    $rawStatuses = $statuses
-        ?? (defined('\App\Models\Item::STATUSES') ? \App\Models\Item::STATUSES : [
-            'open' => 'Masih Aktif',
-            'resolved' => 'Selesai / Diklaim',
-            'expired' => 'Kedaluwarsa',
-        ]);
-
-    // Normalisasi array (mendukung format indexed maupun associative dari Backend)
-    $normalizeOptions = function (array $items, array $labelMap = []) {
-        $result = [];
-        foreach ($items as $key => $val) {
-            $optValue = is_int($key) ? (string) $val : (string) $key;
-            $optLabel = is_int($key)
-                ? ($labelMap[$optValue] ?? ucfirst((string) $val))
-                : (string) $val;
-            $result[$optValue] = $optLabel;
-        }
-        return $result;
-    };
-
-    $categoryOptions = $normalizeOptions($rawCategories);
-    $locationOptions = $normalizeOptions($rawLocations);
-    $statusOptions   = $normalizeOptions($rawStatuses, [
-        'open'           => 'Masih Aktif',
-        'pending_pickup' => 'Menunggu pengambilan',
-        'resolved'       => 'Selesai / Diklaim',
-        'closed'         => 'Ditutup',
-        'expired'        => 'Kedaluwarsa',
-    ]);
+    // Status laporan: hanya 3 yang ditampilkan di katalog.
+    $statusOptions = [
+        \App\Models\Item::STATUS_OPEN     => 'Aktif',
+        \App\Models\Item::STATUS_RESOLVED => 'Selesai',
+        \App\Models\Item::STATUS_EXPIRED  => 'Kedaluwarsa',
+    ];
 
     $currentType     = (string) request('type', '');
     // Kategori bisa datang sebagai array (category[]) dari link lama, jadi ambil yang pertama.
@@ -73,7 +26,6 @@
     $currentStatus   = (string) request('status', '');
     $currentDateFrom = (string) request('date_from', '');
     $currentDateTo   = (string) request('date_to', '');
-    $currentSort     = (string) request('sort', 'latest');
 
     // Hitung jumlah filter aktif (Kategori, Lokasi, Status, dan Tanggal)
     $activeModalCount = collect([
@@ -123,7 +75,7 @@
         </div>
         @endif
 
-        {{-- Tombol Filter & Urutkan --}}
+        {{-- Tombol Filter --}}
         <div class="sf-bar-actions">
             <button
                 type="button"
@@ -140,20 +92,6 @@
                     {{ $activeModalCount }}
                 </span>
             </button>
-
-            {{-- Form Sort Dropdown (Terbaru / Terlama): OPSIONAL --}}
-            <!-- <form action="{{ $action }}" method="GET" class="sf-sort-wrap">
-                @foreach (['search', 'type', 'category', 'location', 'status', 'date_from', 'date_to'] as $param)
-                    @if (request()->filled($param))
-                        <input type="hidden" name="{{ $param }}" value="{{ request($param) }}">
-                    @endif
-                @endforeach
-
-                <select name="sort" class="sf-sort-select" onchange="this.form.submit()" aria-label="Urutkan">
-                    <option value="latest" @selected($currentSort === 'latest')>Terbaru</option>
-                    <option value="oldest" @selected($currentSort === 'oldest')>Terlama</option>
-                </select>
-            </form> -->
         </div>
     </div>
     @endif
@@ -224,12 +162,12 @@
                             <span class="sf-label-note">Opsional</span>
                         </div>
                         <div class="sf-chips">
-                            @foreach ($categoryOptions as $catVal => $catLabel)
+                            @foreach ($categoryOptions as $kategori)
                                 <label class="sf-chip-label">
-                                    <input type="radio" name="category" value="{{ $catVal }}" @checked($currentCategory === $catVal)>
+                                    <input type="radio" name="category" value="{{ $kategori }}" @checked($currentCategory === $kategori)>
                                     <span class="sf-chip">
                                         <span class="sf-chip-check" aria-hidden="true">&#10003;</span>
-                                        {{ $catLabel }}
+                                        {{ $kategori }}
                                     </span>
                                 </label>
                             @endforeach
@@ -241,8 +179,8 @@
                         <label for="sfLocation" class="sf-label">Lokasi</label>
                         <select name="location" id="sfLocation" class="sf-select">
                             <option value="">Semua lokasi</option>
-                            @foreach ($locationOptions as $locVal => $locLabel)
-                                <option value="{{ $locVal }}" @selected($currentLocation === (string) $locVal)>{{ $locLabel }}</option>
+                            @foreach ($locationOptions as $lokasi)
+                                <option value="{{ $lokasi }}" @selected($currentLocation === $lokasi)>{{ $lokasi }}</option>
                             @endforeach
                         </select>
                         <p class="sf-helper">Memilih gedung atau area juga mencakup ruang di dalamnya.</p>
