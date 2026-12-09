@@ -179,9 +179,9 @@
             @include('partials.smart-matches', ['matches' => $matches])
         @endif
 
-        {{-- Bagian komentar part Tracy. Tampilkan kalau komponennya sudah tersedia. --}}
+        {{-- Bagian komentar part Tracy. --}}
         <section class="it-comments" id="komentar">
-            @includeIf('partials.comments', ['item' => $item])
+            <x-comments :item="$item" />
         </section>
     </main>
 </div>
