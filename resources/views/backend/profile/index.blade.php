@@ -62,7 +62,7 @@
                 <svg class="icon profile-reminder__icon" viewBox="0 0 24 24" aria-hidden="true">
                     <use href="#icon-info" />
                 </svg>
-                <p>Lengkapi kontakmu (WhatsApp atau ID LINE) supaya form laporan dan klaim terisi otomatis.</p>
+                <p>Lengkapi kontakmu (WhatsApp atau ID LINE).</p>
             </div>
 
             {{-- Kartu Utama Profil --}}

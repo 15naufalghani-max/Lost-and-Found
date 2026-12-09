@@ -1,9 +1,4 @@
-/**
- * Interaksi frontend-only halaman Profil SEEKLY.
- * Tidak mengirim permintaan AJAX maupun mengubah database.
- */
-
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024; 
 const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png'];
 const MOCK_TAKEN_USERNAMES = ['admin', 'seekly', 'operator', 'pj_fik', 'upnvj'];
 
