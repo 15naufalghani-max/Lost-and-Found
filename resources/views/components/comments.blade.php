@@ -43,7 +43,8 @@
                 id="comment_body"
                 name="body"
                 rows="3"
-                maxlength="1000"
+                data-maks-huruf="150"
+                aria-describedby="commentCharCounter"
                 class="comment-textarea"
                 placeholder='Mis. "Kayaknya ini punya teman sekelasku, nanti aku kabari dia."'
                 required
@@ -56,7 +57,7 @@
 
         <div class="comment-form-meta">
             <p class="comment-hint">Komentar dapat dibaca semua warga FIK. Jangan tulis ciri rahasia barang!</p>
-            <span class="comment-char-counter" id="commentCharCounter">0/1000</span>
+            <span class="comment-char-counter" id="commentCharCounter" aria-live="polite">0/150</span>
         </div>
 
         <div class="comment-actions">
@@ -98,7 +99,7 @@
                                 action="{{ route('comments.destroy', $comment) }}"
                                 method="POST"
                                 class="comment-delete-form"
-                                onsubmit="return confirm('Yakin ingin menghapus komentar ini?')"
+                                data-konfirmasi="Yakin ingin menghapus komentar ini?"
                             >
                                 @csrf
                                 @method('DELETE')
@@ -117,20 +118,4 @@
     </div>
 </section>
 
-@once
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const textarea = document.getElementById('comment_body');
-    const counter  = document.getElementById('commentCharCounter');
-
-    if (!textarea || !counter) return;
-
-    const updateCount = () => {
-        counter.textContent = `${textarea.value.length}/1000`;
-    };
-
-    textarea.addEventListener('input', updateCount);
-    updateCount();
-});
-</script>
-@endonce
+{{-- Penghitung karakter dan konfirmasi hapus ada di resources/js/komentar.js (aturan tim: tanpa JS inline). --}}

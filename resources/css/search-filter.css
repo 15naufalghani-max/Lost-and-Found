@@ -157,6 +157,12 @@
     box-shadow: var(--shadow-card);
 }
 
+/* Tanpa garis fokus di dalam maupun di luar search bar
+   (menimpa .it-page :focus-visible di items.css). */
+.sf-search-box .sf-search-input:focus-visible {
+    outline: none;
+}
+
 .sf-search-icon {
     color: var(--text-muted, #6b7280);
     display: inline-flex;

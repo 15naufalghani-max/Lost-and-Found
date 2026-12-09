@@ -105,6 +105,12 @@
     white-space: nowrap;
 }
 
+/* Penghitung saat sudah mencapai batas 150 karakter */
+.comment-char-counter--penuh {
+    color: var(--chocolate-700);
+    font-weight: 700;
+}
+
 /* Tombol Kirim di Kanan Bawah */
 .comment-actions {
     display: flex;

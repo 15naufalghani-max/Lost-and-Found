@@ -32,6 +32,23 @@ class CommentTest extends TestCase
         ]);
     }
 
+    public function test_comment_is_limited_to_150_characters_without_counting_spaces(): void
+    {
+        $user = User::factory()->create();
+        $item = Item::factory()->create();
+
+        // 150 huruf + banyak spasi: boleh, karena spasi tidak dihitung.
+        $pas = trim(str_repeat('abcde ', 30));
+        $this->actingAs($user)
+            ->post(route('comments.store', $item), ['body' => $pas])
+            ->assertSessionHasNoErrors();
+
+        // 151 huruf: ditolak.
+        $this->actingAs($user)
+            ->post(route('comments.store', $item), ['body' => str_repeat('a', 151)])
+            ->assertSessionHasErrors('body');
+    }
+
     public function test_comment_author_and_item_owner_can_delete_comment_but_stranger_cannot(): void
     {
         $itemOwner = User::factory()->create();
